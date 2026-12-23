@@ -1,0 +1,40 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Solver",
+      "hasCanvas": false,
+      "bodyTextLen": 441,
+      "bodyTextHash": "f6370f1b92501ba30535bd71cb8a886a7d2c3c0a71674c60f931c470f5a6a4ac",
+      "bodyTextPrefix": "Solver Maths that stays on your phone CalculateSimplifySolveFact",
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Solver",
+      "hasCanvas": false,
+      "bodyTextLen": 441,
+      "bodyTextHash": "f6370f1b92501ba30535bd71cb8a886a7d2c3c0a71674c60f931c470f5a6a4ac",
+      "bodyTextPrefix": "Solver Maths that stays on your phone CalculateSimplifySolveFact",
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
