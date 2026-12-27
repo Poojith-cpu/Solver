@@ -512,7 +512,7 @@ test("renders the manifest with the per-app name", () => {
   const manifest = JSON.parse(renderWebManifest("wild-race.grok.me"));
   assert.equal(manifest.name, "Wild Race");
   assert.equal(manifest.short_name, "Wild Race");
-  assert.equal(manifest.icons[0].src, "/__grok/icon.svg");
+  assert.equal(manifest.icons[0].src, "/__grok/icon-192.svg");
 });
 
 // Tripwires: the deployed-app path only works if Nitro scans server/ — an
