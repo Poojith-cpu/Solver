@@ -80,7 +80,7 @@ jobs:
           node -e 'const fs=require("fs"); fs.writeFileSync(process.env.HOME+"/.bubblewrap/config.json", JSON.stringify({jdkPath:process.env.JAVA_HOME,androidSdkPath:process.env.SDK_PATH}));' 
 
       - name: Generate Android project
-        run: bubblewrap update --manifest=android/twa-manifest.json
+        run: bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
 
       - name: Add signing fingerprint and build signed AAB
         env:
@@ -103,18 +103,18 @@ jobs:
           '
           bubblewrap update --manifest=android/twa-manifest.json
           bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
-          bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=android/assetlinks.json
+          bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
       - name: Verify outputs
         run: |
-          test -s android/app-release-bundle.aab
-          test -s android/assetlinks.json
+          test -s app-release-bundle.aab
+          test -s assetlinks.json
 
       - uses: actions/upload-artifact@v4
         with:
           name: solver-android-release
           path: |
-            android/app-release-bundle.aab
-            android/app-release-signed.apk
-            android/assetlinks.json
+            app-release-bundle.aab
+            app-release-signed.apk
+            assetlinks.json
           if-no-files-found: error
