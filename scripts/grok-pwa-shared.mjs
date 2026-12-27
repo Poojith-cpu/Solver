@@ -164,6 +164,7 @@ export function renderWebManifest(hostHeader) {
     {
       name,
       short_name: name,
+      description: "Solve mathematics problems with clear, step-by-step explanations.",
       id: "/",
       start_url: "/",
       scope: "/",
@@ -172,21 +173,21 @@ export function renderWebManifest(hostHeader) {
       theme_color: "#07091a",
       icons: [
         {
-          src: "/__grok/icon-192.svg",
+          src: "/__grok/icon-192.png",
           sizes: "192x192",
-          type: "image/svg+xml",
+          type: "image/png",
           purpose: "any",
         },
         {
-          src: "/__grok/icon-512.svg",
+          src: "/__grok/icon-512.png",
           sizes: "512x512",
-          type: "image/svg+xml",
+          type: "image/png",
           purpose: "any",
         },
         {
-          src: "/__grok/icon-512.svg",
+          src: "/__grok/icon-512.png",
           sizes: "512x512",
-          type: "image/svg+xml",
+          type: "image/png",
           purpose: "maskable",
         },
       ],
@@ -210,7 +211,11 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
       "apple-mobile-web-app-status-bar-style",
       '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
     ],
-    ["theme-color", '<meta name="theme-color" content="#000000">'],
+    ["theme-color", '<meta name="theme-color" content="#07091a">'],
+    [
+      "solver-service-worker",
+      '<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Solver service worker registration failed:", error))); }</script>',
+    ],
   ];
 }
 
