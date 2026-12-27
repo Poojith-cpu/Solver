@@ -59,6 +59,7 @@ jobs:
         run: |
           FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || (echo "::error::Could not read SHA-256 signing fingerprint"; exit 1)
+          export FINGERPRINT
           node --input-type=module -e '
             import fs from "node:fs";
             const file = "android/twa-manifest.json";
@@ -71,7 +72,6 @@ jobs:
           bubblewrap build --manifest=android --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android --output=android/assetlinks.json
         env:
-          FINGERPRINT: ${{ env.FINGERPRINT }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
       - name: Verify outputs
