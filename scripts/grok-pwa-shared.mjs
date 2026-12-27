@@ -172,9 +172,21 @@ export function renderWebManifest(hostHeader) {
       icons: [
         {
           src: "/__grok/icon.svg",
-          sizes: "any",
+          sizes: "192x192",
           type: "image/svg+xml",
           purpose: "any",
+        },
+        {
+          src: "/__grok/icon.svg",
+          sizes: "512x512",
+          type: "image/svg+xml",
+          purpose: "any",
+        },
+        {
+          src: "/__grok/icon.svg",
+          sizes: "512x512",
+          type: "image/svg+xml",
+          purpose: "maskable",
         },
       ],
     },
