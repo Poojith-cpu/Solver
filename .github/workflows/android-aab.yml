@@ -75,10 +75,10 @@ jobs:
           SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           test -d "$JAVA_HOME" || (echo "::error::JDK path not found: $JAVA_HOME"; exit 1)
           test -d "$SDK_PATH" || (echo "::error::Android SDK path not found: $SDK_PATH"; exit 1)
-          printf 'n\n' | bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$SDK_PATH"
+          printf 'n\n%s\n' "$JAVA_HOME" | bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$SDK_PATH"
 
       - name: Generate Android project
-        run: bubblewrap update --manifest=android --skipVersionUpgrade
+        run: bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
 
       - name: Add signing fingerprint and build signed AAB
         env:
@@ -99,7 +99,7 @@ jobs:
             config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
-          bubblewrap update --manifest=android
+          bubblewrap update --manifest=android/twa-manifest.json
           bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
