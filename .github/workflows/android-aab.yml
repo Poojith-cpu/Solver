@@ -76,6 +76,16 @@ jobs:
           test -d "$JAVA_HOME" || (echo "::error::JDK path not found: $JAVA_HOME"; exit 1)
           test -d "$SDK_PATH" || (echo "::error::Android SDK path not found: $SDK_PATH"; exit 1)
           export SDK_PATH
+          # Bubblewrap expects sdkmanager under SDK_ROOT/bin or SDK_ROOT/tools/bin.
+          # GitHub's Android SDK ships it under cmdline-tools/latest/bin.
+          if [[ ! -d "$SDK_PATH/bin" && -d "$SDK_PATH/cmdline-tools/latest/bin" ]]; then
+            ln -s "$SDK_PATH/cmdline-tools/latest/bin" "$SDK_PATH/bin"
+          fi
+          if [[ ! -x "$SDK_PATH/bin/sdkmanager" ]]; then
+            echo "::error::Android SDK sdkmanager not found at $SDK_PATH/bin/sdkmanager"
+            find "$SDK_PATH" -maxdepth 5 -name sdkmanager -type f -print
+            exit 1
+          fi
           mkdir -p "$HOME/.bubblewrap"
           node --input-type=module -e '
             import fs from "node:fs";
