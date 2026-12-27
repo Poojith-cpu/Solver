@@ -309,17 +309,19 @@ export function resolveOgTitle(
   host = "",
   documentTitle = "",
 ) {
-  // A document title and explicit app identity are the strongest signals.
+  // A document title is the most specific identity for this response.
   const fromDoc = String(documentTitle ?? "").trim();
   if (fromDoc) return fromDoc;
+  // An explicitly configured site title always wins, including "Grok App".
+  const fromSite = String(site.title ?? "").trim();
+  if (fromSite) return fromSite;
+  // A non-default app name supplied by the caller is also explicit.
   const fromArg = String(appName ?? "").trim();
   if (fromArg && fromArg !== DEFAULT_APP_NAME) return fromArg;
-  // Treat the workspace's generic default title as unset on published hosts.
-  const fromSite = String(site.title ?? "").trim();
-  if (fromSite && fromSite !== DEFAULT_APP_NAME) return fromSite;
+  // On published grok.me hosts, use the slug before the generic app fallback.
   const fromHost = appNameFromHost(host);
   if (fromHost && fromHost !== DEFAULT_APP_NAME) return fromHost;
-  return fromSite || fromArg || DEFAULT_APP_NAME;
+  return fromArg || DEFAULT_APP_NAME;
 }
 
 export function siteHasCustomCard(site = {}) {
