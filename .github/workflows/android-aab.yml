@@ -47,8 +47,21 @@ jobs:
           set -euo pipefail
           mkdir -p android
           CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+          # Accept common copy formats: data-URI prefix, base64: prefix, and surrounding quotes.
+          CLEAN_B64="${CLEAN_B64#data:*;base64,}"
+          CLEAN_B64="${CLEAN_B64#base64:}"
+          CLEAN_B64="${CLEAN_B64#\"}"
+          CLEAN_B64="${CLEAN_B64%\"}"
+          CLEAN_B64="${CLEAN_B64#\'}"
+          CLEAN_B64="${CLEAN_B64%\'}"
+          # Also accept URL-safe Base64 copied by some mobile converters.
+          CLEAN_B64="$(printf '%s' "$CLEAN_B64" | tr '_-' '/+')"
           if [[ ! "$CLEAN_B64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 contains invalid characters. Re-copy the complete Base64 output."
+            echo "::error::ANDROID_KEYSTORE_BASE64 still contains invalid characters. Copy only the Base64 text from the local converter."
+            exit 1
+          fi
+          if (( ${#CLEAN_B64} % 4 != 0 )); then
+            echo "::error::ANDROID_KEYSTORE_BASE64 length is incomplete. Copy the entire Base64 output."
             exit 1
           fi
           printf '%s' "$CLEAN_B64" | base64 --decode > android/solver-upload.jks
