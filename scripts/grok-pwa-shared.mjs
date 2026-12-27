@@ -169,6 +169,7 @@ export function renderWebManifest(hostHeader) {
       start_url: "/",
       scope: "/",
       display: "standalone",
+      orientation: "portrait-primary",
       background_color: "#07091a",
       theme_color: "#07091a",
       icons: [
@@ -214,7 +215,7 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
     ["theme-color", '<meta name="theme-color" content="#07091a">'],
     [
       "solver-service-worker",
-      '<script src="/__grok/register-sw.js" defer></script>',
+      '<script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function (error) { console.error("Solver service worker registration failed:", error); }); }); }</script>',
     ],
   ];
 }
@@ -480,7 +481,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     .filter(([key]) => {
       if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
       if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
-      if (key === "solver-service-worker") return !next.includes('src="/__grok/register-sw.js"');
+      if (key === "solver-service-worker") return !next.includes('navigator.serviceWorker.register("/sw.js")');
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);
