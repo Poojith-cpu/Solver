@@ -214,7 +214,7 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
     ["theme-color", '<meta name="theme-color" content="#07091a">'],
     [
       "solver-service-worker",
-      '<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Solver service worker registration failed:", error))); }</script>',
+      '<script src="/__grok/register-sw.js" defer></script>',
     ],
   ];
 }
