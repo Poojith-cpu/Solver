@@ -184,7 +184,7 @@ export function renderWebManifest(hostHeader) {
           purpose: "any",
         },
         {
-          src: "/__grok/icon.svg",
+          src: "/__grok/icon-512.svg",
           sizes: "512x512",
           type: "image/svg+xml",
           purpose: "maskable",
