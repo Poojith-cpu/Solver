@@ -480,6 +480,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     .filter(([key]) => {
       if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
       if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
+      if (key === "solver-service-worker") return !next.includes('src="/__grok/register-sw.js"');
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);
