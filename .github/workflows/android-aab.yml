@@ -56,6 +56,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || (echo "::error::Could not read SHA-256 signing fingerprint"; exit 1)
@@ -71,8 +72,6 @@ jobs:
           bubblewrap update --manifest=android
           bubblewrap build --manifest=android --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android --output=android/assetlinks.json
-        env:
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
       - name: Verify outputs
         run: |
