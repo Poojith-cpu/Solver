@@ -444,8 +444,12 @@ export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
   const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
   const documentTitle = titleFromDocument(html);
+  // normalizeHeadContext loads the workspace site.json as a fallback.
+  // On published hosts that generic local title must not hide the host slug;
+  // only a site title explicitly supplied by the caller is authoritative.
+  const identitySite = ctx.site ?? (host ? {} : site);
   const appName = resolveOgTitle(
-    site,
+    identitySite,
     ctx.appName ?? DEFAULT_APP_NAME,
     host,
     documentTitle,
