@@ -12,7 +12,7 @@ The brand pass may use the marker `/workspace/.grok/og-pending`; it becomes stal
 
 ## Brand-asset pass: never wait for it
 
-Dispatch the brand pass as a background task when available. Never call `wait_tasks` and never call `get_task_output` for that task. Both are prohibited because consuming the task output can suppress its completion notification.
+Dispatch the brand pass as a background task when available. Never `wait_tasks`. Never `get_task_output` for that task. Both are prohibited because consuming the task output can suppress its completion notification.
 
 When no task tool exists, build and verify the assets directly. Self-check with `node scripts/brand-check.mjs --game`.
 
