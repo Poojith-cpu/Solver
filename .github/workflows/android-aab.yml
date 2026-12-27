@@ -122,7 +122,7 @@ jobs:
             config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
-          bubblewrap update --manifest=android/twa-manifest.json
+          bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
           bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
