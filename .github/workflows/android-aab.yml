@@ -42,9 +42,16 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          set -euo pipefail
           mkdir -p android
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/solver-upload.jks
+          CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+          if [[ ! "$CLEAN_B64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 contains invalid characters. Re-copy the complete Base64 output."
+            exit 1
+          fi
+          printf '%s' "$CLEAN_B64" | base64 --decode > android/solver-upload.jks
           test -s android/solver-upload.jks
+          keytool -list -keystore android/solver-upload.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
