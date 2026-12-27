@@ -1,0 +1,89 @@
+name: Android TWA AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: restore-project-layout
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Check Android signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1)
+          test -n "$KEY_PASSWORD" || (echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1)
+          test -n "$KEY_ALIAS" || (echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1)
+
+      - name: Install Android signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p android
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/solver-upload.jks
+          test -s android/solver-upload.jks
+
+      - name: Install Bubblewrap
+        run: npm install --global @bubblewrap/cli
+
+      - name: Generate Android project
+        run: bubblewrap update --manifest=android
+
+      - name: Add signing fingerprint and build signed AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
+          test -n "$FINGERPRINT" || (echo "::error::Could not read SHA-256 signing fingerprint"; exit 1)
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const file = "android/twa-manifest.json";
+            const config = JSON.parse(fs.readFileSync(file, "utf8"));
+            config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
+            config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
+            fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+          '
+          bubblewrap update --manifest=android
+          bubblewrap build --manifest=android --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
+          bubblewrap fingerprint generateAssetLinks --manifest=android --output=android/assetlinks.json
+        env:
+          FINGERPRINT: ${{ env.FINGERPRINT }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+      - name: Verify outputs
+        run: |
+          test -s android/app-release-bundle.aab
+          test -s android/assetlinks.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solver-android-release
+          path: |
+            android/app-release-bundle.aab
+            android/app-release-signed.apk
+            android/assetlinks.json
+          if-no-files-found: error

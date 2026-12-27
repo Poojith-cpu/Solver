@@ -1,0 +1,24 @@
+{
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "backgroundColor": "#07091a",
+  "display": "standalone",
+  "enableNotifications": false,
+  "host": "solver-public.vercel.app",
+  "iconUrl": "https://solver-public.vercel.app/__grok/icon-512.png",
+  "maskableIconUrl": "https://solver-public.vercel.app/__grok/icon-512.png",
+  "launcherName": "Solver",
+  "name": "Solver",
+  "navigationColor": "#07091a",
+  "orientation": "portrait",
+  "packageId": "com.thangam.solver",
+  "signingKey": {
+    "path": "solver-upload.jks",
+    "alias": "solver"
+  },
+  "splashScreenFadeOutDuration": 300,
+  "startUrl": "/",
+  "themeColor": "#07091a",
+  "themeColorDark": "#07091a",
+  "webManifestUrl": "https://solver-public.vercel.app/__grok/manifest.webmanifest"
+}
