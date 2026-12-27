@@ -1,9 +1,21 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Solver";
+
+function ServiceWorkerRegistration() {
+  useEffect(() => {
+    if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+        // The app remains usable online if service-worker registration is unavailable.
+      });
+    }
+  }, []);
+  return null;
+}
 
 const themeBoot = `(function(){try{var t=localStorage.getItem("solver-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
@@ -31,6 +43,7 @@ export const Route = createRootRoute({
       </head>
       <body>
         <PreviewHostBridge />
+        <ServiceWorkerRegistration />
         <div className="mesh" aria-hidden="true">
           <span className="blob-a" />
           <span className="blob-b" />
