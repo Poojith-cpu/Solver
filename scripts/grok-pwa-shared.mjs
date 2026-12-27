@@ -158,7 +158,8 @@ export function renderInstallPageHtml(template, { host, url } = {}) {
 }
 
 export function renderWebManifest(hostHeader) {
-  const name = appNameFromHost(hostHeader);
+  const hostName = appNameFromHost(hostHeader);
+  const name = hostName === DEFAULT_APP_NAME ? "Solver" : hostName;
   return JSON.stringify(
     {
       name,
@@ -167,17 +168,17 @@ export function renderWebManifest(hostHeader) {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#000000",
-      theme_color: "#000000",
+      background_color: "#07091a",
+      theme_color: "#07091a",
       icons: [
         {
-          src: "/__grok/icon.svg",
+          src: "/__grok/icon-192.svg",
           sizes: "192x192",
           type: "image/svg+xml",
           purpose: "any",
         },
         {
-          src: "/__grok/icon.svg",
+          src: "/__grok/icon-512.svg",
           sizes: "512x512",
           type: "image/svg+xml",
           purpose: "any",
