@@ -75,7 +75,19 @@ jobs:
           SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           test -d "$JAVA_HOME" || (echo "::error::JDK path not found: $JAVA_HOME"; exit 1)
           test -d "$SDK_PATH" || (echo "::error::Android SDK path not found: $SDK_PATH"; exit 1)
-          printf 'n\n%s\n' "$JAVA_HOME" | bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$SDK_PATH"
+          mkdir -p "$HOME/.bubblewrap"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const config = {
+              jdkPath: process.env.JAVA_HOME,
+              androidSdkPath: process.env.SDK_PATH
+            };
+            fs.writeFileSync(
+              process.env.HOME + "/.bubblewrap/config.json",
+              JSON.stringify(config, null, 2) + "\n"
+            );
+          '
+          bubblewrap doctor
 
       - name: Generate Android project
         run: bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
