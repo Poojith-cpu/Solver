@@ -101,7 +101,7 @@ jobs:
           javac /tmp/VerifySolverKey.java
           java -cp /tmp VerifySolverKey
           echo "Original JKS private key verified; retaining JKS for Android apksigner."
-          
+
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
 
@@ -112,8 +112,6 @@ jobs:
           test -d "$JAVA_HOME" || (echo "::error::JDK path not found: $JAVA_HOME"; exit 1)
           test -d "$SDK_PATH" || (echo "::error::Android SDK path not found: $SDK_PATH"; exit 1)
           export SDK_PATH
-          # Bubblewrap expects sdkmanager under SDK_ROOT/bin or SDK_ROOT/tools/bin.
-          # GitHub's Android SDK ships it under cmdline-tools/latest/bin.
           if [[ ! -d "$SDK_PATH/bin" && -d "$SDK_PATH/cmdline-tools/latest/bin" ]]; then
             ln -s "$SDK_PATH/cmdline-tools/latest/bin" "$SDK_PATH/bin"
           fi
@@ -158,7 +156,7 @@ jobs:
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
-          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.p12 --signingKeyAlias="$KEY_ALIAS"
+          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
       - name: Verify outputs
