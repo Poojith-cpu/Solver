@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
 
-      - name: Verify private key and normalize keystore for Android signing
+      - name: Verify JKS private key for Android signing
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -85,38 +85,22 @@ jobs:
           import java.security.PrivateKey;
           public class VerifySolverKey {
             public static void main(String[] args) throws Exception {
-              String path = System.getenv("KEYSTORE_FILE");
-              String type = System.getenv("KEYSTORE_TYPE");
-              String storePassword = System.getenv("KEYSTORE_PASSWORD");
-              String keyPassword = System.getenv("KEY_PASSWORD");
+              KeyStore store = KeyStore.getInstance("JKS");
+              try (FileInputStream input = new FileInputStream("android/solver-upload.jks")) {
+                store.load(input, System.getenv("KEYSTORE_PASSWORD").toCharArray());
+              }
               String alias = System.getenv("KEY_ALIAS");
-              KeyStore store = KeyStore.getInstance(type);
-              try (FileInputStream input = new FileInputStream(path)) {
-                store.load(input, storePassword.toCharArray());
+              Key key = store.getKey(alias, System.getenv("KEY_PASSWORD").toCharArray());
+              if (!(key instanceof PrivateKey) || store.getCertificateChain(alias) == null) {
+                throw new IllegalStateException("Configured alias did not return a private key and certificate chain.");
               }
-              if (!store.containsAlias(alias) || !store.isKeyEntry(alias)) {
-                throw new IllegalStateException("Configured alias is not a private-key entry.");
-              }
-              Key key = store.getKey(alias, keyPassword.toCharArray());
-              if (!(key instanceof PrivateKey)) {
-                throw new IllegalStateException("Configured alias did not return a private key.");
-              }
-              if (store.getCertificateChain(alias) == null) {
-                throw new IllegalStateException("Signing certificate chain is missing.");
-              }
-              System.out.println(type + " private-key retrieval: SUCCESS (" + key.getAlgorithm() + ")");
+              System.out.println("JKS private-key retrieval: SUCCESS (" + key.getAlgorithm() + ")");
             }
           }
           EOF
           javac /tmp/VerifySolverKey.java
-          KEYSTORE_FILE=android/solver-upload.jks KEYSTORE_TYPE=JKS java -cp /tmp VerifySolverKey
-          keytool -importkeystore -noprompt \
-            -srckeystore android/solver-upload.jks -srcstoretype JKS \
-            -srcstorepass "$KEYSTORE_PASSWORD" -srcalias "$KEY_ALIAS" -srckeypass "$KEY_PASSWORD" \
-            -destkeystore android/solver-upload.p12 -deststoretype PKCS12 \
-            -deststorepass "$KEYSTORE_PASSWORD" -destkeypass "$KEYSTORE_PASSWORD" -destalias "$KEY_ALIAS"
-          KEY_PASSWORD="$KEYSTORE_PASSWORD" KEYSTORE_FILE=android/solver-upload.p12 KEYSTORE_TYPE=PKCS12 java -cp /tmp VerifySolverKey
-          echo "Signing keystore normalized to PKCS12 and private key verified."
+          java -cp /tmp VerifySolverKey
+          echo "Original JKS private key verified; retaining JKS for Android apksigner."
           
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
@@ -159,10 +143,10 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.p12 -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
+          FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || (echo "::error::Could not read SHA-256 signing fingerprint"; exit 1)
           export FINGERPRINT
           node --input-type=module -e '
@@ -170,7 +154,7 @@ jobs:
             const file = "android/twa-manifest.json";
             const config = JSON.parse(fs.readFileSync(file, "utf8"));
             config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
-            config.signingKey = { path: "solver-upload.p12", alias: process.env.KEY_ALIAS };
+            config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
