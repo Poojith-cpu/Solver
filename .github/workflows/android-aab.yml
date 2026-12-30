@@ -64,7 +64,12 @@ jobs:
           fi
           printf '%s' "$CLEAN_B64" | base64 --decode > android/solver-upload.jks
           test -s android/solver-upload.jks
-          keytool -list -keystore android/solver-upload.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          ENTRY_TYPE="$(keytool -list -v -keystore android/solver-upload.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F': ' '/Entry type:/{print $2; exit}')"
+          echo "Keystore entry type: $ENTRY_TYPE"
+          if [[ "$ENTRY_TYPE" != "PrivateKeyEntry" ]]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 secret does not contain a private signing key for alias $KEY_ALIAS. Re-encode the generated solver-upload.jks file (not the ZIP)."
+            exit 1
+          fi
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
