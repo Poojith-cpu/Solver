@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
 
-      - name: Verify JKS private key and create Android PKCS12 key
+      - name: Verify Android JKS private key
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -100,13 +100,6 @@ jobs:
           EOF
           javac /tmp/VerifySolverKey.java
           java -cp /tmp VerifySolverKey JKS android/solver-upload.jks
-          keytool -importkeystore -noprompt \
-            -srckeystore android/solver-upload.jks -srcstoretype JKS \
-            -srcstorepass "$KEYSTORE_PASSWORD" -srcalias "$KEY_ALIAS" -srckeypass "$KEY_PASSWORD" \
-            -destkeystore android/solver-upload.p12 -deststoretype PKCS12 \
-            -deststorepass "$KEYSTORE_PASSWORD" -destkeypass "$KEYSTORE_PASSWORD" -destalias "$KEY_ALIAS"
-          test -s android/solver-upload.p12
-          java -cp /tmp VerifySolverKey PKCS12 android/solver-upload.p12
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
@@ -147,7 +140,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
@@ -158,11 +151,11 @@ jobs:
             const file = "android/twa-manifest.json";
             const config = JSON.parse(fs.readFileSync(file, "utf8"));
             config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
-            config.signingKey = { path: "solver-upload.p12", alias: process.env.KEY_ALIAS };
+            config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
-          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.p12 --signingKeyAlias="$KEY_ALIAS"
+          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
       - name: Verify outputs
