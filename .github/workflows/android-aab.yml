@@ -67,11 +67,11 @@ jobs:
           ENTRY_TYPE="$(keytool -list -v -keystore android/solver-upload.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F': ' '/Entry type:/{print $2; exit}')"
           echo "Keystore entry type: $ENTRY_TYPE"
           if [[ "$ENTRY_TYPE" != "PrivateKeyEntry" ]]; then
-            echo "::error::The ANDROID_KEYSTORE_BASE64 secret does not contain a private signing key for alias $KEY_ALIAS. Re-encode the generated solver-upload.jks file (not the ZIP)."
+            echo "::error::The ANDROID_KEYSTORE_BASE64 secret does not contain a private signing key for alias $KEY_ALIAS."
             exit 1
           fi
 
-      - name: Verify JKS private key for Android signing
+      - name: Verify JKS private key and create Android PKCS12 key
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -85,8 +85,8 @@ jobs:
           import java.security.PrivateKey;
           public class VerifySolverKey {
             public static void main(String[] args) throws Exception {
-              KeyStore store = KeyStore.getInstance("JKS");
-              try (FileInputStream input = new FileInputStream("android/solver-upload.jks")) {
+              KeyStore store = KeyStore.getInstance(args[0]);
+              try (FileInputStream input = new FileInputStream(args[1])) {
                 store.load(input, System.getenv("KEYSTORE_PASSWORD").toCharArray());
               }
               String alias = System.getenv("KEY_ALIAS");
@@ -94,13 +94,19 @@ jobs:
               if (!(key instanceof PrivateKey) || store.getCertificateChain(alias) == null) {
                 throw new IllegalStateException("Configured alias did not return a private key and certificate chain.");
               }
-              System.out.println("JKS private-key retrieval: SUCCESS (" + key.getAlgorithm() + ")");
+              System.out.println(args[0] + " private-key retrieval: SUCCESS (" + key.getAlgorithm() + ")");
             }
           }
           EOF
           javac /tmp/VerifySolverKey.java
-          java -cp /tmp VerifySolverKey
-          echo "Original JKS private key verified; retaining JKS for Android apksigner."
+          java -cp /tmp VerifySolverKey JKS android/solver-upload.jks
+          keytool -importkeystore -noprompt \
+            -srckeystore android/solver-upload.jks -srcstoretype JKS \
+            -srcstorepass "$KEYSTORE_PASSWORD" -srcalias "$KEY_ALIAS" -srckeypass "$KEY_PASSWORD" \
+            -destkeystore android/solver-upload.p12 -deststoretype PKCS12 \
+            -deststorepass "$KEYSTORE_PASSWORD" -destkeypass "$KEY_PASSWORD" -destalias "$KEY_ALIAS"
+          test -s android/solver-upload.p12
+          java -cp /tmp VerifySolverKey PKCS12 android/solver-upload.p12
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
@@ -152,11 +158,11 @@ jobs:
             const file = "android/twa-manifest.json";
             const config = JSON.parse(fs.readFileSync(file, "utf8"));
             config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
-            config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
+            config.signingKey = { path: "solver-upload.p12", alias: process.env.KEY_ALIAS };
             fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
-          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
+          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.p12 --signingKeyAlias="$KEY_ALIAS"
           bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
 
       - name: Verify outputs
