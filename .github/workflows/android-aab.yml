@@ -136,13 +136,12 @@ jobs:
       - name: Generate Android project
         run: bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
 
-      - name: Add signing fingerprint and build signed AAB
+      - name: Add signing fingerprint and build unsigned Android outputs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          set -euo pipefail
           FINGERPRINT="$(keytool -list -v -keystore android/solver-upload.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || (echo "::error::Could not read SHA-256 signing fingerprint"; exit 1)
           export FINGERPRINT
@@ -152,12 +151,43 @@ jobs:
             const config = JSON.parse(fs.readFileSync(file, "utf8"));
             config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
             config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
-            fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+            fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
-          bubblewrap build --manifest=android/twa-manifest.json --signingKeyPath=android/solver-upload.jks --signingKeyAlias="$KEY_ALIAS"
-          bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
+          # Bubblewrap's current signing implementation passes quoted passwords as
+          # literal apksigner arguments. Build unsigned, then sign with JDK/SDK tools directly.
+          bubblewrap build --manifest=android/twa-manifest.json --skipSigning
 
+      - name: Sign and verify Android APK and AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          UNSIGNED_AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          if [[ ! -s "$UNSIGNED_AAB" ]]; then
+            UNSIGNED_AAB="app/build/outputs/bundle/release/app-release.aab"
+          fi
+          test -s "$UNSIGNED_AAB" || (echo "::error::Unsigned Android App Bundle was not generated"; exit 1)
+
+          jarsigner -keystore android/solver-upload.jks -storetype JKS \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -signedjar app-release-bundle.aab "$UNSIGNED_AAB" "$KEY_ALIAS"
+          jarsigner -verify -verbose app-release-bundle.aab
+          test -s app-release-bundle.aab
+
+          APKSIGNER="$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          "$APKSIGNER" sign --ks android/solver-upload.jks --ks-type JKS \
+            --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD --out app-release-signed.apk \
+            app-release-unsigned-aligned.apk
+          "$APKSIGNER" verify --verbose app-release-signed.apk
+
+          echo "Signed AAB and APK verified successfully."
+          keytool -printcert -jarfile app-release-bundle.aab | grep -E 'SHA256:|Owner:'
+          "$APKSIGNER" verify --print-certs app-release-signed.apk | grep -E 'Signer #1 certificate SHA-256 digest'
+          bubblewrap fingerprint generateAssetLinks --manifest=android/twa-manifest.json --output=assetlinks.json
       - name: Verify outputs
         run: |
           test -s app-release-bundle.aab
