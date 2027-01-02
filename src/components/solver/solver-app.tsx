@@ -1,4 +1,4 @@
-import { BookOpen, CircleHelp, History, Moon, Sigma, Sun } from "lucide-react";
+import { BookOpen, CircleHelp, History, Moon, Sigma, Sun, Languages } from "lucide-react";
 import { saveTheme } from "@/lib/solver/storage";
 import { FormulaPanel } from "./formula-panel";
 import { HelpPanel } from "./help-panel";
@@ -7,10 +7,10 @@ import { SolvePanel } from "./solve-panel";
 import { SolverProvider, useSolver, type TabId } from "./state";
 
 const TABS: { id: TabId; label: string; icon: typeof Sigma }[] = [
-  { id: "solve", label: "Solve", icon: Sigma },
-  { id: "formulas", label: "Formulas", icon: BookOpen },
-  { id: "history", label: "History", icon: History },
-  { id: "help", label: "Help", icon: CircleHelp },
+  { id: "solve", label: "solve", icon: Sigma },
+  { id: "formulas", label: "formulas", icon: BookOpen },
+  { id: "history", label: "history", icon: History },
+  { id: "help", label: "helpTab", icon: CircleHelp },
 ];
 
 export function SolverApp() {
@@ -22,7 +22,7 @@ export function SolverApp() {
 }
 
 function Shell() {
-  const { tab, setTab, online } = useSolver();
+  const { tab, setTab, online, language, setLanguage, t } = useSolver();
 
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -36,11 +36,11 @@ function Shell() {
         <div className="glass flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <h1 className="font-display text-3xl leading-none font-semibold italic">Solver</h1>
-            <p className="mt-1 text-sm text-muted">Maths that stays on your phone</p>
+            <p className="mt-1 text-sm text-muted">{t("tagline")}</p>
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase sm:inline">
-              {online === false ? "Offline" : online === true ? "Online" : ""}
+              {online === false ? t("offline") : online === true ? t("online") : ""}
             </span>
             <button
               type="button"
@@ -52,8 +52,16 @@ function Shell() {
               <span className="help-mark" aria-hidden="true">
                 ?
               </span>
-              Help
+              {t("help")}
             </button>
+            <label className="flex items-center gap-1 rounded-full border border-line px-2 text-xs" aria-label={t("language")}>
+              <Languages className="size-4" aria-hidden="true" />
+              <select className="bg-transparent py-2 outline-none" value={language} onChange={(event) => setLanguage(event.target.value as "en" | "ta" | "hi")} aria-label={t("chooseLanguage")}>
+                <option value="en">English</option>
+                <option value="ta">தமிழ்</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </label>
             <button
               type="button"
               className="press glass grid size-11 place-items-center rounded-full"
@@ -87,7 +95,7 @@ function Shell() {
               onClick={() => setTab(item.id)}
             >
               <Icon className="size-4" aria-hidden="true" />
-              {item.label}
+              {t(item.label)}
             </button>
           );
         })}
