@@ -203,7 +203,7 @@ check("difference of squares", () => {
 
 check("derivative poly", () => {
   const r = run("x^3+2x", "derivative");
-  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2-4/);
+  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2\+2/);
 });
 
 check("derivative chain", () => {
