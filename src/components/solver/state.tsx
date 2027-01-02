@@ -28,7 +28,7 @@ import {
   type HistoryEntry,
 } from "@/lib/solver/storage";
 
-export type TabId = "solve" | "formulas" | "history" | "help";
+export type TabId = "solve" | "formulas" | "history" | "help" | "settings";
 
 type SolverContextValue = {
   language: AppLanguage;
