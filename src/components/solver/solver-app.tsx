@@ -114,7 +114,7 @@ function Shell() {
           <section className="glass w-full max-w-lg p-5 sm:p-7">
             <p className="text-xs font-semibold tracking-wide text-accent uppercase">{t("settings")}</p>
             <h2 id="view-choice-title" className="mt-2 font-display text-3xl italic">{t("chooseView")}</h2>
-            <p className="mt-2 text-sm text-muted">Choose once now. You can change this anytime in Settings.</p>
+            <p className="mt-2 text-sm text-muted">{t("chooseOnceDescription")}</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <button type="button" className="press glass grid min-h-36 content-center justify-items-center gap-2 p-4 text-center" onClick={() => setViewPreference("phone")}>
                 <Smartphone className="size-8 text-accent" aria-hidden="true" />
