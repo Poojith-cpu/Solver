@@ -214,8 +214,9 @@ function solveLimit(expr: string, v: string, point: string): SolverResult {
         const value = divQ(rat.num[numDeg], rat.den[denDeg]);
         return ok("calculate", inputLatex, qLatex(value), qText(value), [{ title: "Limit at infinity", detail: "Divide the leading terms.", latex: qLatex(value) }]);
       }
-      const sign = rat.num[numDeg].n < 0n ? "-" : "";
-      return ok("calculate", inputLatex, `${sign}\\infty`, `${sign}infinity`, [{ title: "Limit at infinity", detail: "The numerator has higher degree, so the value grows without bound." }]);
+      const leadingRatio = divQ(rat.num[numDeg], rat.den[denDeg]);
+      const sign = leadingRatio.n < 0n ? "-" : "";
+      return ok("calculate", inputLatex, `${sign}\\infty`, `${sign}infinity`, [{ title: "Limit at infinity", detail: "Compare the signs of the leading terms; the numerator degree is higher, so the magnitude grows without bound." }]);
     }
   }
   const at = numberFrom(math.evaluate(point));
