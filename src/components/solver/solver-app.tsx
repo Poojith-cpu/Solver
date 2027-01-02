@@ -31,15 +31,15 @@ function Shell() {
   }
 
   return (
-    <div className="relative z-10 mx-auto min-h-dvh w-full max-w-5xl px-4 pt-4">
+    <div className="relative z-10 mx-auto min-h-dvh w-full max-w-5xl px-3 pt-3 sm:px-5 sm:pt-5 lg:px-8">
       <header className="sticky top-3 z-20">
-        <div className="glass flex items-center justify-between gap-3 px-4 py-3">
+        <div className="glass flex flex-col items-stretch gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-4">
           <div className="min-w-0">
-            <h1 className="font-display text-3xl leading-none font-semibold italic">Solver</h1>
+            <h1 className="font-display text-2xl leading-none font-semibold italic sm:text-3xl">Solver</h1>
             <p className="mt-1 text-sm text-muted">{t("tagline")}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase sm:inline">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase md:inline">
               {online === false ? t("offline") : online === true ? t("online") : ""}
             </span>
             <button
@@ -75,7 +75,7 @@ function Shell() {
         </div>
       </header>
 
-      <main className="page-pad pt-4">
+      <section className="glass mt-3 px-4 py-4 sm:mt-4 sm:px-6 sm:py-5" aria-label="Solver introduction">\n        <p className="font-display text-xl font-semibold italic leading-tight sm:text-2xl">Not a simple calculator.</p>\n        <p className="mt-1 text-sm text-muted sm:text-base">Solve problems. Understand every step. Learn with confidence.</p>\n      </section>\n\n      <main className="page-pad pt-3 sm:pt-5">
         {tab === "solve" ? <SolvePanel /> : null}
         {tab === "formulas" ? <FormulaPanel /> : null}
         {tab === "history" ? <HistoryPanel /> : null}
@@ -90,11 +90,11 @@ function Shell() {
             <button
               key={item.id}
               type="button"
-              className={`press flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] leading-none font-semibold sm:text-xs ${on ? "bg-fg text-bg" : "text-fg"}`}
+              className={`press flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[0.68rem] leading-none font-semibold sm:min-h-14 sm:rounded-2xl sm:text-xs ${on ? "bg-fg text-bg" : "text-fg"}`}
               aria-current={on ? "page" : undefined}
               onClick={() => setTab(item.id)}
             >
-              <Icon className="size-4" aria-hidden="true" />
+              <Icon className="size-[1.1rem] sm:size-4" aria-hidden="true" />
               {t(item.label)}
             </button>
           );
