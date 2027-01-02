@@ -355,3 +355,60 @@ html[data-theme="light"] .icon-moon {
     transition: none;
   }
 }
+
+
+/* Phone View: preserve the same royal glass palette, typography, blur and motion.
+   These rules only adapt spacing and overflow for a narrow touch screen. */
+@media (max-width: 640px) {
+  .solver-view-phone {
+    width: 100%;
+    max-width: 36rem;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .solver-view-phone .solver-workspace,
+  .solver-view-phone .solver-workspace > div,
+  .solver-view-phone .solver-workspace section {
+    min-width: 0;
+  }
+
+  .solver-view-phone .solver-workspace .scroll-x {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .solver-view-phone .solver-workspace textarea,
+  .solver-view-phone .solver-workspace input {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .solver-view-phone .solver-workspace button {
+    touch-action: manipulation;
+  }
+
+  .solver-view-phone .nav-dock {
+    width: min(calc(100% - 1.5rem), 32rem);
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .solver-view-phone .page-pad {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 380px) {
+  .solver-view-phone .nav-dock {
+    gap: 0.1rem;
+    padding: 0.25rem;
+  }
+
+  .solver-view-phone .nav-dock button {
+    min-width: 0;
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
+    font-size: 0.62rem;
+  }
+}
