@@ -26,6 +26,26 @@ export type HistoryEntry = {
 const HISTORY_KEY = "solver.history.v1";
 const BOOKMARK_KEY = "solver.bookmarks.v1";
 const THEME_KEY = "solver-theme";
+const LANGUAGE_KEY = "solver-language";
+
+export type AppLanguage = "en" | "ta" | "hi";
+
+export function loadLanguage(): AppLanguage {
+  try {
+    const value = localStorage.getItem(LANGUAGE_KEY);
+    return value === "ta" || value === "hi" || value === "en" ? value : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function saveLanguage(language: AppLanguage) {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    /* private mode */
+  }
+}
 
 export const emptyDraft = (): Draft => ({
   mode: "solve",
