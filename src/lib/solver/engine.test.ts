@@ -118,6 +118,21 @@ check("train speed is not a time-and-work problem", () => {
   assert.ok(r.steps.some((step) => step.title === "Speed"));
 });
 
+check("speed word problem keeps metres and seconds consistent", () => {
+  const r = run("How far does a runner travel at 2 m/s for 5 seconds?", "solve");
+  assert.equal(r.resultText, "10 m");
+});
+
+check("speed word problem reports seconds for m/s", () => {
+  const r = run("How long does it take to travel 10 m at 2 m/s?", "solve");
+  assert.equal(r.resultText, "5 seconds");
+});
+
+check("speed word problem keeps miles and mph consistent", () => {
+  const r = run("How far does a car travel at 60 mph for 2 hours?", "solve");
+  assert.equal(r.resultText, "120 miles");
+});
+
 check("linear", () => {
   const r = run("2x+3=11", "solve");
   assert.match(r.resultText, /x = 4/);
