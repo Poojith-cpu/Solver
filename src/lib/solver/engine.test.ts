@@ -230,6 +230,13 @@ check("partial fractions with mixed repeated linear factors", () => {
   assert.ok(r.steps.some((step) => step.title === "Partial fractions with repeated factors"));
 });
 
+check("partial fractions repeated factors with polynomial numerator", () => {
+  const r = run("x/((x-1)^2*(x+1))", "integral");
+  assert.match(r.resultText, /ln\|x - 1\|/);
+  assert.match(r.resultText, /ln\|x \+ 1\|/);
+  assert.ok(r.steps.some((step) => step.title === "Partial fractions with repeated factors"));
+});
+
 check("definite", () => {
   const r = run("x^2", "integral", { lower: "0", upper: "2" });
   assert.equal(r.resultText, "8/3");
