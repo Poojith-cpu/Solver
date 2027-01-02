@@ -2967,10 +2967,14 @@ function integrateProper(num: Q[], den: Q[], v: string): Integral | null {
   const factored = factorRationalPoly(den);
   if (factored.rest.length > 1) return null;
   const seen = new Set<string>();
+  let hasRepeatedLinear = false;
   for (const factor of factored.factors) {
     const key = `${factor.q}/${factor.p}`;
-    if (seen.has(key)) return integrateRepeatedLinear(num, den, factored.factors, v);
+    if (seen.has(key)) hasRepeatedLinear = true;
     seen.add(key);
+  }
+  if (hasRepeatedLinear && factored.quadratics.length === 0) {
+    return integrateRepeatedLinear(num, den, factored.factors, v);
   }
   if (!factored.factors.length && factored.quadratics.length === 1 && isZeroQ(subQ(factored.content, q(1)))) {
     return integrateOverQuadratic(num, factored.quadratics[0].coeffs.map((c) => q(c)), v);
@@ -3029,22 +3033,74 @@ function integrateProper(num: Q[], den: Q[], v: string): Integral | null {
 }
 
 function integrateRepeatedLinear(num: Q[], den: Q[], factors: { q: bigint; p: bigint }[], v: string): Integral | null {
-  if (degree(num) > 0) return null;
-  const first = factors[0];
-  if (!first || factors.some((factor) => factor.q !== first.q || factor.p !== first.p)) return null;
-  const n = factors.length;
-  const linear = [q(-first.p), q(first.q)];
-  const scale = divQ(num[0] ?? q(0), q(first.q ** BigInt(n)));
-  if (n === 1) return null;
-  const power = 1 - n;
-  const coef = divQ(scale, q(power));
-  const inside = polyLatex(linear, v);
-  return {
-    expr: `(${qText(coef)}) * (${polyMath(linear, v)}) ^ ${power}`,
-    latex: `${qLatex(coef)}\\left(${inside}\\right)^{${power}}`,
-    text: `${qText(coef)} (${polyText(linear, v)})^${power}`,
-    steps: [{ title: "Repeated factor", detail: "A power in the denominator integrates to a lower power.", latex: `${qLatex(coef)}\\left(${inside}\\right)^{${power}}` }],
-  };
+  const groups = new Map<string, { linear: Q[]; count: number }>();
+  for (const factor of factors) {
+    const key = `${factor.q}/${factor.p}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { linear: [q(-factor.p), q(factor.q)], count: 1 });
+  }
+
+  // For each distinct linear factor, include A1/L + A2/L^2 + ... .
+  // Clearing denominators turns the decomposition into an exact linear system.
+  const columns: Q[][] = [];
+  const terms: { linear: Q[]; power: number }[] = [];
+  for (const group of groups.values()) {
+    let divisor: Q[] = [q(1)];
+    for (let power = 1; power <= group.count; power++) {
+      divisor = mulPoly(divisor, group.linear);
+      const quotient = exactQuotient(den, divisor);
+      if (!quotient) return null;
+      columns.push(pad(quotient, degree(den)));
+      terms.push({ linear: group.linear, power });
+    }
+  }
+
+  const unknowns = degree(den);
+  if (!unknowns || columns.length !== unknowns) return null;
+  const target = pad(num, unknowns);
+  const rows = Array.from({ length: unknowns }, (_, power) =>
+    columns.map((column) => column[power] ?? q(0)).concat([target[power] ?? q(0)]),
+  );
+  const solved = solveSystem(rows);
+  if (!solved) return null;
+
+  const pieces: Integral[] = [];
+  terms.forEach(({ linear, power }, index) => {
+    const numerator = solved[index];
+    if (isZeroQ(numerator)) return;
+    const slope = linear[1] ?? q(0);
+    if (isZeroQ(slope)) return;
+    const inside = polyMath(linear, v);
+    const insideLatex = polyLatex(linear, v);
+    if (power === 1) {
+      const coefficient = divQ(numerator, slope);
+      pieces.push({
+        expr: `(${qText(coefficient)}) * log(abs(${inside}))`,
+        latex: `${qLatex(coefficient)}\\\\ln\\\\left|${insideLatex}\\\\right|`,
+        text: `${qText(coefficient)} ln|${polyText(linear, v)}|`,
+        steps: [],
+      });
+    } else {
+      const exponent = 1 - power;
+      const coefficient = divQ(numerator, mulQ(slope, q(exponent)));
+      pieces.push({
+        expr: `(${qText(coefficient)}) * (${inside}) ^ ${exponent}`,
+        latex: `${qLatex(coefficient)}\\\\left(${insideLatex}\\\\right)^{${exponent}}`,
+        text: `${qText(coefficient)} (${polyText(linear, v)})^${exponent}`,
+        steps: [],
+      });
+    }
+  });
+
+  if (!pieces.length) return null;
+  const joined = joinIntegrals(pieces);
+  joined.steps.unshift({
+    title: "Partial fractions with repeated factors",
+    detail: "Resolve each repeated linear factor into separate reciprocal powers, solve for the exact coefficients, then integrate each term.",
+    latex: joined.latex,
+  });
+  return joined;
 }
 
 function integrateOverQuadratic(num: Q[], coeffs: Q[], v: string): Integral | null {
