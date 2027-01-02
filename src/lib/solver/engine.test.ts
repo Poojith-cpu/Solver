@@ -112,12 +112,10 @@ check("work mixed people", () => {
   assert.equal(r.resultText, "180 men");
 });
 
-check("train is not work", () => {
-  const r = solveProblem({
-    mode: "solve",
-    input: "What is the speed of a train that travels 120 km in 2 hours?",
-  });
-  assert.equal(r.ok, false);
+check("train speed is not a time-and-work problem", () => {
+  const r = run("What is the speed of a train that travels 120 km in 2 hours?", "solve");
+  assert.equal(r.resultText, "60 km/h");
+  assert.ok(r.steps.some((step) => step.title === "Speed"));
 });
 
 check("linear", () => {
