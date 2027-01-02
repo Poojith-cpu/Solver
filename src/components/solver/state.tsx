@@ -15,6 +15,9 @@ import {
   emptyDraft,
   loadLanguage,
   saveLanguage,
+  loadViewPreference,
+  saveViewPreference,
+  type ViewPreference,
   type AppLanguage,
   loadBookmarks,
   loadHistory,
@@ -30,6 +33,8 @@ export type TabId = "solve" | "formulas" | "history" | "help";
 type SolverContextValue = {
   language: AppLanguage;
   setLanguage: (language: AppLanguage) => void;
+  viewPreference: ViewPreference | null;
+  setViewPreference: (preference: ViewPreference) => void;
   t: (key: string) => string;
   tab: TabId;
   setTab: (tab: TabId) => void;
@@ -57,6 +62,7 @@ const SolverContext = createContext<SolverContextValue | null>(null);
 export function SolverProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<TabId>("solve");
   const [language, setLanguageState] = useState<AppLanguage>("en");
+  const [viewPreference, setViewPreferenceState] = useState<ViewPreference | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [result, setResult] = useState<SolverSuccess | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +76,7 @@ export function SolverProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setLanguageState(loadLanguage());
+    setViewPreferenceState(loadViewPreference());
     setHistory(loadHistory());
     setBookmarks(loadBookmarks());
     setReady(true);
@@ -79,6 +86,11 @@ export function SolverProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     saveLanguage(language);
   }, [language, ready]);
+
+  useEffect(() => {
+    if (!ready || !viewPreference) return;
+    saveViewPreference(viewPreference);
+  }, [viewPreference, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -102,6 +114,7 @@ export function SolverProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setLanguage = useCallback((next: AppLanguage) => setLanguageState(next), []);
+  const setViewPreference = useCallback((next: ViewPreference) => setViewPreferenceState(next), []);
   const t = useCallback((key: string) => translate(language, key), [language]);
 
   const patchDraft = useCallback((patch: Partial<Draft>) => {
@@ -358,6 +371,8 @@ export function SolverProvider({ children }: { children: ReactNode }) {
     () => ({
       language,
       setLanguage,
+      viewPreference,
+      setViewPreference,
       t,
       tab,
       setTab,
@@ -382,6 +397,8 @@ export function SolverProvider({ children }: { children: ReactNode }) {
     [
       language,
       setLanguage,
+      viewPreference,
+      setViewPreference,
       t,
       tab,
       draft,
