@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: restore-project-layout
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:
