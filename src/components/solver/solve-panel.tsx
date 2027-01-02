@@ -93,7 +93,6 @@ export function SolvePanel() {
   const field = useRef<HTMLTextAreaElement>(null);
   const [keypad, setKeypad] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const mode = MODES.find((item) => item.id === draft.mode) ?? MODES[0];
   const showEquationHint = draft.mode === "calculate" && draft.input.includes("=");
 
   function insert(snippet: string, cursor?: number) {
