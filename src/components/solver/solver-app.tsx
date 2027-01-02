@@ -1,9 +1,10 @@
-import { BookOpen, CircleHelp, History, Moon, Sigma, Sun, Languages } from "lucide-react";
+import { BookOpen, CircleHelp, History, Moon, Sigma, Sun, Languages, Settings as SettingsIcon, Smartphone, Monitor } from "lucide-react";
 import { saveTheme } from "@/lib/solver/storage";
 import { FormulaPanel } from "./formula-panel";
 import { HelpPanel } from "./help-panel";
 import { HistoryPanel } from "./history-panel";
 import { SolvePanel } from "./solve-panel";
+import { SettingsPanel } from "./settings-panel";
 import { SolverProvider, useSolver, type TabId } from "./state";
 
 const TABS: { id: TabId; label: string; icon: typeof Sigma }[] = [
@@ -11,6 +12,7 @@ const TABS: { id: TabId; label: string; icon: typeof Sigma }[] = [
   { id: "formulas", label: "formulas", icon: BookOpen },
   { id: "history", label: "history", icon: History },
   { id: "help", label: "helpTab", icon: CircleHelp },
+  { id: "settings", label: "settings", icon: SettingsIcon },
 ];
 
 export function SolverApp() {
@@ -22,7 +24,7 @@ export function SolverApp() {
 }
 
 function Shell() {
-  const { tab, setTab, online, language, setLanguage, t } = useSolver();
+  const { tab, setTab, online, language, setLanguage, viewPreference, setViewPreference, ready, t } = useSolver();
 
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -31,7 +33,7 @@ function Shell() {
   }
 
   return (
-    <div className="relative z-10 mx-auto min-h-dvh w-full max-w-5xl px-3 pt-3 sm:px-5 sm:pt-5 lg:px-8">
+    <div className={`solver-shell relative z-10 mx-auto min-h-dvh w-full px-3 pt-3 sm:px-5 sm:pt-5 lg:px-8 ${viewPreference === "desktop" ? "solver-view-desktop max-w-7xl" : "solver-view-phone max-w-xl"}`}>
       <header className="sticky top-3 z-20">
         <div className="glass flex flex-col items-stretch gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-4">
           <div className="min-w-0">
@@ -85,6 +87,7 @@ function Shell() {
         {tab === "formulas" ? <FormulaPanel /> : null}
         {tab === "history" ? <HistoryPanel /> : null}
         {tab === "help" ? <HelpPanel /> : null}
+        {tab === "settings" ? <SettingsPanel /> : null}
       </main>
 
       <nav className="nav-dock glass" aria-label="Primary">
@@ -105,6 +108,28 @@ function Shell() {
           );
         })}
       </nav>
+
+      {ready && !viewPreference ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="view-choice-title">
+          <section className="glass w-full max-w-lg p-5 sm:p-7">
+            <p className="text-xs font-semibold tracking-wide text-accent uppercase">{t("settings")}</p>
+            <h2 id="view-choice-title" className="mt-2 font-display text-3xl italic">{t("chooseView")}</h2>
+            <p className="mt-2 text-sm text-muted">Choose once now. You can change this anytime in Settings.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <button type="button" className="press glass grid min-h-36 content-center justify-items-center gap-2 p-4 text-center" onClick={() => setViewPreference("phone")}>
+                <Smartphone className="size-8 text-accent" aria-hidden="true" />
+                <span className="text-lg font-semibold">{t("phoneView")}</span>
+                <span className="text-sm text-muted">{t("phoneViewDescription")}</span>
+              </button>
+              <button type="button" className="press glass grid min-h-36 content-center justify-items-center gap-2 p-4 text-center" onClick={() => setViewPreference("desktop")}>
+                <Monitor className="size-8 text-accent" aria-hidden="true" />
+                <span className="text-lg font-semibold">{t("desktopView")}</span>
+                <span className="text-sm text-muted">{t("desktopViewDescription")}</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }
