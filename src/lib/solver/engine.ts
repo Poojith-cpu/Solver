@@ -3213,60 +3213,52 @@ function integrateByParts(node: MN, v: string): Integral | null {
 }
 
 function partsTrigExp(name: "sin" | "cos" | "exp", power: number, coeffs: Q[], a: Q, b: Q, v: string): Integral | null {
-  if (power === 1 && !(coeffs[1].n === 1n && coeffs[1].d === 1n) || (power === 2 && (degree(coeffs) !== 2 || !(coeffs[2].n === 1n && coeffs[2].d === 1n)))) {
-    const leading = coeffs[power];
-    const unit = partsTrigExp(name, power, Array.from({ length: power + 1 }, (_, i) => (i === power ? q(1) : q(0))), a, b, v);
-    if (!unit || degree(coeffs) !== power) return null;
-    const lower = coeffs.slice(0, power);
-    const rest = isZeroPoly(lower) ? null : integrateNode(parse(polyMath(lower, v) + "*" + (name === "exp" ? `exp(${polyMath([b, a], v)})` : `${name}(${polyMath([b, a], v)})`)), v);
-    const expr = rest ? `(${qText(leading)}) * (${unit.expr}) + (${rest.expr})` : `(${qText(leading)}) * (${unit.expr})`;
-    return {
-      expr,
-      latex: rest ? `${qLatex(leading)}\\left(${unit.latex}\\right) + ${rest.latex}` : `${qLatex(leading)}\\left(${unit.latex}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Differentiate the polynomial and integrate the trig or exponential factor, then repeat until the polynomial is gone." }, ...unit.steps, ...(rest?.steps ?? [])],
-    };
-  }
+  if (power < 1 || degree(coeffs) !== power || isZeroQ(a)) return null;
   const inside = polyMath([b, a], v);
   const insideLatex = polyLatex([b, a], v);
-  if (name === "exp" && power === 1) {
-    const coef = divQ(q(1), a);
-    const expr = `(${qText(coef)}) * exp(${inside}) * (${v} - (${qText(coef)}))`;
-    return {
-      expr,
-      latex: `${qLatex(coef)} e^{${insideLatex}}\\left(${texVar(v)} - ${qLatex(coef)}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Let u = x and dv = e^(ax+b) dx. Then du = dx and v = e^(ax+b)/a.", latex: `${qLatex(coef)} e^{${insideLatex}}\\left(${texVar(v)} - ${qLatex(coef)}\\right)` }],
-    };
+  const terms: string[] = [];
+  const latexTerms: string[] = [];
+  let derivative = coeffs;
+  let denominatorPower = q(1);
+
+  // Repeated integration by parts: ∫P f = P F - P' F' + P'' F'' - ... .
+  for (let order = 0; order <= power; order++) {
+    denominatorPower = mulQ(denominatorPower, a);
+    let sign = order % 2 === 0 ? 1 : -1;
+    let functionName: "sin" | "cos" | "exp" = name;
+    if (name === "sin") {
+      const cycle = order % 4;
+      functionName = cycle === 0 || cycle === 2 ? "cos" : "sin";
+      sign = cycle === 0 || cycle === 1 ? -1 : 1;
+      if (order % 2 === 1) sign *= -1;
+    } else if (name === "cos") {
+      const cycle = order % 4;
+      functionName = cycle === 0 || cycle === 2 ? "sin" : "cos";
+      sign = cycle === 0 || cycle === 3 ? 1 : -1;
+      if (order % 2 === 1) sign *= -1;
+    }
+    const scalar = divQ(sign < 0 ? q(-1) : q(1), denominatorPower);
+    const polyTextValue = polyMath(derivative, v);
+    const polyLatexValue = polyLatex(derivative, v);
+    const fnText = functionName === "exp" ? "exp(" + inside + ")" : functionName + "(" + inside + ")";
+    const fnLatex = functionName === "exp" ? "e^{" + insideLatex + "}" : "\\" + functionName + "\\left(" + insideLatex + "\\right)";
+    terms.push(qText(scalar) + " * (" + polyTextValue + ") * (" + fnText + ")");
+    latexTerms.push(qLatex(scalar) + "\\left(" + polyLatexValue + "\\right)" + fnLatex);
+    if (order < power) {
+      derivative = derivative.slice(1).map((coefficient, index) => mulQ(coefficient, q(index + 1)));
+    }
   }
-  if (name === "exp" && power === 2) {
-    const a1 = divQ(q(1), a);
-    const a2 = divQ(q(1), mulQ(a, a));
-    const a3 = divQ(q(2), mulQ(a, mulQ(a, a)));
-    const expr = `exp(${inside}) * ((${qText(a1)}) * ${v} ^ 2 - (${qText(a2)}) * ${v} + (${qText(a3)}))`;
-    return {
-      expr,
-      latex: `e^{${insideLatex}}\\left(${qLatex(a1)}${texVar(v)}^{2} - ${qLatex(a2)}${texVar(v)} + ${qLatex(a3)}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts twice", detail: "Differentiate x² twice and integrate the exponential each time.", latex: `e^{${insideLatex}}\\left(${qLatex(a1)}${texVar(v)}^{2} - ${qLatex(a2)}${texVar(v)} + ${qLatex(a3)}\\right)` }],
-    };
-  }
-  if (power !== 1) return null;
-  if (name === "sin") {
-    const expr = `-(${v}) * cos(${inside}) / (${qText(a)}) + sin(${inside}) / (${qText(mulQ(a, a))})`;
-    return {
-      expr,
-      latex: `-\\frac{${texVar(v)}\\cos\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\sin\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Let u = x and dv = sin(ax+b) dx. The boundary term is −x cos(ax+b)/a, and the new integral is a cosine.", latex: `-\\frac{${texVar(v)}\\cos\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\sin\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}` }],
-    };
-  }
-  const expr = `(${v}) * sin(${inside}) / (${qText(a)}) + cos(${inside}) / (${qText(mulQ(a, a))})`;
+  const expr = terms.join(" + ");
+  const latex = latexTerms.join(" + ");
   return {
     expr,
-    latex: `\\frac{${texVar(v)}\\sin\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\cos\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}`,
+    latex,
     text: expr,
-    steps: [{ title: "Integration by parts", detail: "Let u = x and dv = cos(ax+b) dx.", latex: `\\frac{${texVar(v)}\\sin\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\cos\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}` }],
+    steps: [{
+      title: "Repeated integration by parts",
+      detail: "Differentiate the polynomial and integrate the trigonometric or exponential factor repeatedly until the polynomial derivative becomes zero.",
+      latex,
+    }],
   };
 }
 
