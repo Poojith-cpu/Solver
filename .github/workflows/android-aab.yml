@@ -151,7 +151,7 @@ jobs:
             const config = JSON.parse(fs.readFileSync(file, "utf8"));
             config.fingerprints = [{ value: process.env.FINGERPRINT, name: "upload-key" }];
             config.signingKey = { path: "solver-upload.jks", alias: process.env.KEY_ALIAS };
-            fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\\n");
+            fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           '
           bubblewrap update --manifest=android/twa-manifest.json --skipVersionUpgrade
           # Bubblewrap's current signing implementation passes quoted passwords as
