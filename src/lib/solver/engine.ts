@@ -3202,7 +3202,7 @@ function integrateByParts(node: MN, v: string): Integral | null {
   if (!rat || degree(rat.den) > 0) return null;
   const coeffs = scalePoly(rat.num, divQ(q(1), rat.den[0] ?? q(1)));
   const power = degree(coeffs);
-  if (power < 1 || power > 2) return null;
+  if (power < 1) return null;
   const name = fnName(fn);
   const arg = fn?.type === "FunctionNode" ? fn.args?.[0] : null;
   if (!name || !arg) return null;
