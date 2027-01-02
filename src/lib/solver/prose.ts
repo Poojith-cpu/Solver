@@ -152,7 +152,7 @@ function solveSpeed(text: string, mode: SolverMode): SolverResult | null {
   const dist = text.match(/(\d+(?:\.\d+)?)\s*(km|kilometers?|meters?|miles?|m)\b/i);
   const dur = text.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b/i);
   const spd = text.match(/(\d+(?:\.\d+)?)\s*(km\/h|kmph|m\/s|mph)\b/i);
-  const asksSpeed = /\\bspeed\\b/i.test(text);
+  const asksSpeed = /\bspeed\b/i.test(text);
   const asksTime = /\bhow long\b|\bhow many\s+(hours|minutes|seconds)\b/i.test(text);
   const asksFar = /\bhow far\b|\bdistance\b/i.test(text);
   if (asksSpeed && dist && dur && !spd) {
