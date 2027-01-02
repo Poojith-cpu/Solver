@@ -233,42 +233,77 @@ export function SolverProvider({ children }: { children: ReactNode }) {
   }, [draft, explainProse, history]);
 
   const explain = useCallback(async () => {
-    if (!result || online !== true || explaining) return;
+    if (!result || explaining) return;
     setExplaining(true);
     setExplainError(null);
-    try {
-      const response = await explainSolution({
-        data: {
-          mode: draft.mode,
-          input: draft.input,
-          input2: draft.input2,
-          variable: draft.variable,
-          angle: draft.angle,
-          lower: draft.lower,
-          upper: draft.upper,
-          matrixOp: draft.matrixOp,
-          resultText: result.resultText,
-          resultLatex: result.resultLatex,
-          steps: result.steps.map((step) => ({
-            title: step.title,
-            detail: step.detail,
-            latex: step.latex,
-          })),
-        },
-      });
-      if (!response.ok) {
-        setExplainError(response.error);
-        return;
-      }
-      setExplanation(response.explanation);
+
+    const saveExplanation = (written: Explanation) => {
+      setExplanation(written);
       const sig = signature(draft);
       setHistory((current) =>
         current.map((entry) =>
-          signature(entry.draft) === sig ? { ...entry, explanation: response.explanation } : entry,
+          signature(entry.draft) === sig ? { ...entry, explanation: written } : entry,
         ),
       );
+    };
+
+    const localExplanation = (): Explanation => ({
+      given: draft.input,
+      goal: "Understand how the verified answer is obtained.",
+      rules: [],
+      steps: result.steps.map((step) => ({
+        why: step.title,
+        work: step.detail,
+        ...(step.latex ? { latex: step.latex } : {}),
+      })),
+      answer: result.resultText,
+      answerLatex: result.resultLatex || undefined,
+      check: "The answer shown above is the solver's result. Substitute it into the original problem when possible.",
+    });
+
+    try {
+      if (online === true) {
+        const response = await explainSolution({
+          data: {
+            mode: draft.mode,
+            input: draft.input,
+            input2: draft.input2,
+            variable: draft.variable,
+            angle: draft.angle,
+            lower: draft.lower,
+            upper: draft.upper,
+            matrixOp: draft.matrixOp,
+            resultText: result.resultText,
+            resultLatex: result.resultLatex,
+            steps: result.steps.map((step) => ({
+              title: step.title,
+              detail: step.detail,
+              latex: step.latex,
+            })),
+          },
+        });
+        if (response.ok) {
+          saveExplanation(response.explanation);
+          return;
+        }
+        if (result.steps.length === 0) {
+          setExplainError(response.error);
+          return;
+        }
+      }
+      if (result.steps.length > 0) {
+        saveExplanation(localExplanation());
+        setExplainError(online === false ? "Showing the on-device derivation because the written explanation service is offline." : null);
+      } else {
+        setExplainError("A written explanation needs the online service. Please check the connection and try again.");
+      }
     } catch {
-      setExplainError("You're offline or the explanation service could not be reached.");
+      if (result.steps.length > 0) {
+        saveExplanation(localExplanation());
+        setExplainError("Showing the on-device derivation because the written explanation service could not be reached.");
+      } else {
+        setExplainError("The explanation service could not be reached. Please try again.");
+      }
     } finally {
       setExplaining(false);
     }
