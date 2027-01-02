@@ -34,14 +34,19 @@ function Shell() {
 
   return (
     <div className={`solver-shell relative z-10 mx-auto min-h-dvh w-full px-3 pt-3 sm:px-5 sm:pt-5 lg:px-8 ${viewPreference === "desktop" ? "solver-view-desktop max-w-7xl" : "solver-view-phone max-w-xl"}`}>
-      <header className="sticky top-3 z-20">
-        <div className="glass flex flex-col items-stretch gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-4">
+      <header className="sticky top-2 z-20">
+        <div className="glass grid gap-3 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-5 sm:py-3">
           <div className="min-w-0">
             <h1 className="font-display text-2xl leading-none font-semibold italic sm:text-3xl">Solver</h1>
-            <p className="mt-1 text-sm text-muted">{t("tagline")}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-sm text-muted">{t("tagline")}</p>
+              <span className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase sm:hidden">
+                {online === false ? t("offline") : online === true ? t("online") : ""}
+              </span>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase md:inline">
+            <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase sm:inline">
               {online === false ? t("offline") : online === true ? t("online") : ""}
             </span>
             <button
@@ -77,9 +82,9 @@ function Shell() {
         </div>
       </header>
 
-      <section className="glass mt-3 px-4 py-4 sm:mt-4 sm:px-6 sm:py-5" aria-label="Solver introduction">
+      <section className="glass mt-3 grid gap-1 px-4 py-3 sm:mt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-6 sm:py-4" aria-label="Solver introduction">
         <p className="font-display text-xl font-semibold italic leading-tight sm:text-2xl">Not a simple calculator.</p>
-        <p className="mt-1 text-sm text-muted sm:text-base">Solve problems. Understand every step. Learn with confidence.</p>
+        <p className="text-sm text-muted sm:max-w-xs sm:text-right sm:text-base">Solve problems. Understand every step. Learn with confidence.</p>
       </section>
 
       <main className="page-pad pt-3 sm:pt-5">
