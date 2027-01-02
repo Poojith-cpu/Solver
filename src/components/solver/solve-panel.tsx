@@ -187,7 +187,7 @@ export function SolvePanel() {
                   className={`press min-h-11 rounded-full px-4 text-sm font-medium ${draft.angle === unit ? "bg-fg text-bg" : ""}`}
                   onClick={() => patchDraft({ angle: unit })}
                 >
-                  {unit === "rad" ? "{t("radians")}" : "{t("degrees")}"}
+                  {unit === "rad" ? t("radians") : t("degrees")}
                 </button>
               ))}
             </div>
