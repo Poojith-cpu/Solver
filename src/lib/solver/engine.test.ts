@@ -217,6 +217,25 @@ check("integral 1/x", () => {
   assert.match(r.resultLatex, /ln/);
 });
 
+
+check("integration by parts cubic times sine", () => {
+  const r = run("x^3*sin(x)", "integral");
+  assert.ok(r.resultText.includes("sin(x)") && r.resultText.includes("cos(x)"));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
+check("integration by parts quartic times cosine", () => {
+  const r = run("x^4*cos(2x)", "integral");
+  assert.ok(r.resultText.includes("sin(") && r.resultText.includes("cos("));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
+check("integration by parts quintic times exponential", () => {
+  const r = run("x^5*exp(2x)", "integral");
+  assert.ok(r.resultText.includes("exp("));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
 check("integral exp", () => {
   const r = run("exp(x)", "integral");
   assert.match(r.resultLatex, /e/);
