@@ -386,23 +386,18 @@ export function SolvePanel() {
 
             {explanation ? <ExplanationView /> : null}
 
-            {online === true ? (
-              <button
-                type="button"
-                className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold"
-                onClick={() => void explain()}
-                disabled={explaining}
-              >
-                <ListOrdered className="size-4" aria-hidden="true" />
-                {explaining ? "Writing the explanation…" : explanation ? "Refresh explanation" : "Explain these steps"}
-              </button>
-            ) : (
-              <p className="rounded-2xl bg-fg/5 px-3 py-3 text-sm text-muted">
-                {online === false
-                  ? "You're offline. Solving, formulas, and history still work. A written explanation waits until you're back online."
-                  : "Checking your connection…"}
-              </p>
-            )}
+            <button
+              type="button"
+              className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold"
+              onClick={() => void explain()}
+              disabled={explaining}
+            >
+              <ListOrdered className="size-4" aria-hidden="true" />
+              {explaining ? "Writing the explanation…" : explanation ? "Refresh explanation" : "Explain these steps"}
+            </button>
+            {online === false ? (
+              <p className="text-sm text-muted">Offline mode: the solver will show its on-device derivation when available.</p>
+            ) : null}
             {explainError ? (
               <p className="text-sm text-muted" role="alert">
                 {explainError}
