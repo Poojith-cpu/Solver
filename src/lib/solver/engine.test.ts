@@ -222,6 +222,14 @@ check("integral exp", () => {
   assert.match(r.resultLatex, /e/);
 });
 
+check("partial fractions with mixed repeated linear factors", () => {
+  const r = run("1/((x-1)^2*(x+1))", "integral");
+  assert.match(r.resultText, /ln\|x - 1\|/);
+  assert.match(r.resultText, /ln\|x \+ 1\|/);
+  assert.match(r.resultText, /\(x - 1\)\^-1/);
+  assert.ok(r.steps.some((step) => step.title === "Partial fractions with repeated factors"));
+});
+
 check("definite", () => {
   const r = run("x^2", "integral", { lower: "0", upper: "2" });
   assert.equal(r.resultText, "8/3");
