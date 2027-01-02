@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - restore-project-layout
+      - feature/solver-expansion-2027
   workflow_dispatch:
 
 permissions:
