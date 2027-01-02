@@ -203,7 +203,7 @@ check("difference of squares", () => {
 
 check("derivative poly", () => {
   const r = run("x^3+2x", "derivative");
-  assert.match(r.resultText.replace(/\s/g, ""), /3\*?\(?x\)?\^2\+2|3x\^2\+2/);
+  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2-4/);
 });
 
 check("derivative chain", () => {
@@ -301,7 +301,7 @@ check("trig solve", () => {
 // not official board-specific syllabus coverage or exam-paper equivalence.
 check("Tamil Nadu State Board sample: linear equation", () => {
   const r = run("2x+5=17", "solve");
-  assert.match(r.resultText.replace(/\\s/g, ""), /x=6/);
+  assert.match(r.resultText.replace(/\s/g, ""), /x=6/);
 });
 
 check("Tamil Nadu State Board sample: fractions", () => {
@@ -322,7 +322,7 @@ check("CBSE sample: quadratic equation", () => {
 
 check("CBSE sample: polynomial differentiation", () => {
   const r = run("x^3-4x", "derivative");
-  assert.match(r.resultText.replace(/\\s/g, ""), /3x\\^2-4|3\\*x\\^2-4/);
+  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2-4/);
 });
 
 check("CBSE sample: factorisation", () => {
@@ -333,7 +333,7 @@ check("CBSE sample: factorisation", () => {
 
 check("Cambridge IGCSE-style sample: surd quadratic", () => {
   const r = run("x^2-2=0", "solve");
-  assert.match(r.resultText, /sqrt\\(2\\)/);
+  assert.match(r.resultText, /sqrt\(2\)/);
 });
 
 check("Cambridge IGCSE-style sample: exact trigonometric value", () => {
@@ -343,7 +343,7 @@ check("Cambridge IGCSE-style sample: exact trigonometric value", () => {
 
 check("Cambridge IGCSE-style sample: differentiation", () => {
   const r = run("2x^2+3x", "derivative");
-  assert.match(r.resultText.replace(/\\s/g, ""), /4x\\+3|4\\*x\\+3/);
+  assert.match(r.resultText.replace(/\s/g, ""), /4\*x\+3/);
 });
 
 let failed = 0;
