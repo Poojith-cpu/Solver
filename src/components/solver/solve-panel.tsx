@@ -141,7 +141,7 @@ export function SolvePanel() {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="solver-workspace grid items-start gap-4 lg:grid-cols-2">
       <div className="grid gap-4">
       <section className="rise glass p-3">
         <div className="scroll-x px-1 pb-1" role="tablist" aria-label="Operation">
