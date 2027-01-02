@@ -12,6 +12,9 @@ import { explainSolution, type Explanation } from "@/lib/solver/explain";
 import { translateWordProblem } from "@/lib/solver/translate";
 import {
   emptyDraft,
+  loadLanguage,
+  saveLanguage,
+  type AppLanguage,
   loadBookmarks,
   loadHistory,
   saveBookmarks,
@@ -24,6 +27,8 @@ import {
 export type TabId = "solve" | "formulas" | "history" | "help";
 
 type SolverContextValue = {
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
   tab: TabId;
   setTab: (tab: TabId) => void;
   draft: Draft;
@@ -49,6 +54,7 @@ const SolverContext = createContext<SolverContextValue | null>(null);
 
 export function SolverProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<TabId>("solve");
+  const [language, setLanguageState] = useState<AppLanguage>("en");
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [result, setResult] = useState<SolverSuccess | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +67,7 @@ export function SolverProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    setLanguageState(loadLanguage());
     setHistory(loadHistory());
     setBookmarks(loadBookmarks());
     setReady(true);
