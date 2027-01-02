@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { solveProblem, looksLikeProse, type SolverSuccess } from "@/lib/solver/engine";
+import { translate } from "@/lib/solver/i18n";
 import { explainSolution, type Explanation } from "@/lib/solver/explain";
 import { translateWordProblem } from "@/lib/solver/translate";
 import {
@@ -29,6 +30,7 @@ export type TabId = "solve" | "formulas" | "history" | "help";
 type SolverContextValue = {
   language: AppLanguage;
   setLanguage: (language: AppLanguage) => void;
+  t: (key: string) => string;
   tab: TabId;
   setTab: (tab: TabId) => void;
   draft: Draft;
@@ -75,6 +77,11 @@ export function SolverProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
+    saveLanguage(language);
+  }, [language, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
     saveHistory(history);
   }, [history, ready]);
 
@@ -93,6 +100,9 @@ export function SolverProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("offline", sync);
     };
   }, []);
+
+  const setLanguage = useCallback((next: AppLanguage) => setLanguageState(next), []);
+  const t = useCallback((key: string) => translate(language, key), [language]);
 
   const patchDraft = useCallback((patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -346,6 +356,9 @@ export function SolverProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
+      language,
+      setLanguage,
+      t,
       tab,
       setTab,
       draft,
@@ -367,6 +380,9 @@ export function SolverProvider({ children }: { children: ReactNode }) {
       openHistory,
     }),
     [
+      language,
+      setLanguage,
+      t,
       tab,
       draft,
       patchDraft,
