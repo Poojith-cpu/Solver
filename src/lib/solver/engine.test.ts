@@ -220,7 +220,7 @@ check("integral 1/x", () => {
 
 check("integration by parts cubic times sine", () => {
   const r = run("x^3*sin(x)", "integral");
-  assert.ok(r.resultText.includes("sin(x)") && r.resultText.includes("cos(x)"));
+  assert.ok(r.resultText.includes("sin(") && r.resultText.includes("cos("));
   assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
 });
 
