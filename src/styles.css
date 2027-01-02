@@ -236,6 +236,17 @@ html[data-theme="light"] .field {
   padding-left: 2.5rem;
 }
 
+.solver-view-phone {
+  max-width: 36rem;
+}
+
+ .solver-view-desktop {
+  max-width: 80rem;
+}
+
+ .solver-view-phone .solver-workspace {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
 .nav-dock {
   position: fixed;
   z-index: 30;
@@ -244,7 +255,7 @@ html[data-theme="light"] .field {
   transform: translateX(-50%);
   width: min(calc(100% - 1.5rem), 32rem);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.2rem;
   padding: 0.35rem;
 }
