@@ -296,6 +296,56 @@ check("trig solve", () => {
   assert.match(r.resultLatex, /pi/);
 });
 
+
+// Curriculum-style regression samples: these validate the shared maths engine,
+// not official board-specific syllabus coverage or exam-paper equivalence.
+check("Tamil Nadu State Board sample: linear equation", () => {
+  const r = run("2x+5=17", "solve");
+  assert.match(r.resultText.replace(/\\s/g, ""), /x=6/);
+});
+
+check("Tamil Nadu State Board sample: fractions", () => {
+  const r = run("3/4+1/8", "calculate");
+  assert.equal(r.resultText, "7/8");
+});
+
+check("Tamil Nadu State Board sample: trigonometry in degrees", () => {
+  const r = run("sin(30)", "calculate", { angle: "deg" });
+  assert.equal(r.resultText, "1/2");
+});
+
+check("CBSE sample: quadratic equation", () => {
+  const r = run("x^2-7x+12=0", "solve");
+  assert.match(r.resultText, /3/);
+  assert.match(r.resultText, /4/);
+});
+
+check("CBSE sample: polynomial differentiation", () => {
+  const r = run("x^3-4x", "derivative");
+  assert.match(r.resultText.replace(/\\s/g, ""), /3x\\^2-4|3\\*x\\^2-4/);
+});
+
+check("CBSE sample: factorisation", () => {
+  const r = run("x^2-9", "factor");
+  assert.match(r.resultText, /x/);
+  assert.match(r.resultText, /3/);
+});
+
+check("Cambridge IGCSE-style sample: surd quadratic", () => {
+  const r = run("x^2-2=0", "solve");
+  assert.match(r.resultText, /sqrt\\(2\\)/);
+});
+
+check("Cambridge IGCSE-style sample: exact trigonometric value", () => {
+  const r = run("sin(pi/6)", "calculate");
+  assert.equal(r.resultText, "1/2");
+});
+
+check("Cambridge IGCSE-style sample: differentiation", () => {
+  const r = run("2x^2+3x", "derivative");
+  assert.match(r.resultText.replace(/\\s/g, ""), /4x\\+3|4\\*x\\+3/);
+});
+
 let failed = 0;
 for (const c of cases) {
   try {
