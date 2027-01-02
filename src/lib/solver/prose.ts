@@ -148,13 +148,13 @@ function solveAges(text: string, mode: SolverMode): SolverResult | null {
 }
 
 function solveSpeed(text: string, mode: SolverMode): SolverResult | null {
-  if (!/\\b(speed|travels?|covers?|how far|how long)\\b/i.test(text)) return null;
-  const dist = text.match(/(\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|meters?|miles?|m)\\b/i);
-  const dur = text.match(/(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b/i);
-  const spd = text.match(/(\\d+(?:\\.\\d+)?)\\s*(km\\/h|kmph|m\\/s|mph)\\b/i);
+  if (!/\b(speed|travels?|covers?|how far|how long)\b/i.test(text)) return null;
+  const dist = text.match(/(\d+(?:\.\d+)?)\s*(km|kilometers?|meters?|miles?|m)\b/i);
+  const dur = text.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b/i);
+  const spd = text.match(/(\d+(?:\.\d+)?)\s*(km\/h|kmph|m\/s|mph)\b/i);
   const asksSpeed = /\\bspeed\\b/i.test(text);
-  const asksTime = /\\bhow long\\b|\\bhow many\\s+(hours|minutes|seconds)\\b/i.test(text);
-  const asksFar = /\\bhow far\\b|\\bdistance\\b/i.test(text);
+  const asksTime = /\bhow long\b|\bhow many\s+(hours|minutes|seconds)\b/i.test(text);
+  const asksFar = /\bhow far\b|\bdistance\b/i.test(text);
   if (asksSpeed && dist && dur && !spd) {
     const distance = dec(dist[1]);
     const time = dec(dur[1]);
