@@ -171,19 +171,35 @@ function solveSpeed(text: string, mode: SolverMode): SolverResult | null {
     const distance = dec(dist[1]);
     const speed = dec(spd[1]);
     if (!distance || !speed || isZeroQ(speed)) return null;
-    const hours = divQ(distance, speed);
-    return done(mode, "t = d/s", `${qLatex(hours)}\\text{ hours}`, `${qText(hours)} hours`, [
-      { title: "Time", detail: "Time is distance divided by speed.", latex: `\\frac{${qLatex(distance)}}{${qLatex(speed)}} = ${qLatex(hours)}` },
+    const speedUnit = spd[2].toLowerCase();
+    const distanceUnit = dist[2].toLowerCase();
+    const metricMeters = speedUnit === "m/s";
+    const compatible = metricMeters
+      ? distanceUnit === "m" || distanceUnit.startsWith("meter")
+      : speedUnit === "mph"
+        ? distanceUnit.startsWith("mile")
+        : distanceUnit === "km" || distanceUnit.startsWith("kilometer");
+    if (!compatible) return { ok: false, error: "Use matching distance and speed units (m with m/s, km with km/h, or miles with mph).", parsed: true };
+    const baseTime = divQ(distance, speed);
+    const unit = metricMeters ? "seconds" : "hours";
+    return done(mode, "t = d/s", `${qLatex(baseTime)}\\text{ ${unit}}`, `${qText(baseTime)} ${unit}`, [
+      { title: "Time", detail: "Time is distance divided by speed. Keep distance and speed units consistent.", latex: `\\frac{${qLatex(distance)}}{${qLatex(speed)}} = ${qLatex(baseTime)}\\text{ ${unit}}` },
     ]);
   }
   if (asksFar && dur && spd) {
     const time = dec(dur[1]);
     const speed = dec(spd[1]);
     if (!time || !speed) return null;
-    const hours = hoursOf(time, dur[2]);
-    const distance = mulQ(speed, hours);
-    return done(mode, "d = s t", `${qLatex(distance)}\\text{ km}`, `${qText(distance)} km`, [
-      { title: "Distance", detail: "Distance is speed times time.", latex: `${qLatex(speed)} \\times ${qLatex(hours)} = ${qLatex(distance)}` },
+    const speedUnit = spd[2].toLowerCase();
+    const metricMeters = speedUnit === "m/s";
+    const compatibleTime = metricMeters
+      ? /^(seconds?|secs?)$/i.test(dur[2])
+      : /^(hours?|hrs?)$/i.test(dur[2]);
+    if (!compatibleTime) return { ok: false, error: metricMeters ? "For m/s, enter time in seconds." : "For km/h or mph, enter time in hours.", parsed: true };
+    const distance = mulQ(speed, time);
+    const unit = metricMeters ? "m" : speedUnit === "mph" ? "miles" : "km";
+    return done(mode, "d = s t", `${qLatex(distance)}\\text{ ${unit}}`, `${qText(distance)} ${unit}`, [
+      { title: "Distance", detail: "Distance is speed multiplied by time. Keep distance and speed units consistent.", latex: `${qLatex(speed)} \\times ${qLatex(time)} = ${qLatex(distance)}\\text{ ${unit}}` },
     ]);
   }
   return null;

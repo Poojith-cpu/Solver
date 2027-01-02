@@ -26,6 +26,46 @@ export type HistoryEntry = {
 const HISTORY_KEY = "solver.history.v1";
 const BOOKMARK_KEY = "solver.bookmarks.v1";
 const THEME_KEY = "solver-theme";
+const LANGUAGE_KEY = "solver-language";
+const VIEW_PREFERENCE_KEY = "solver-view-preference";
+
+export type ViewPreference = "phone" | "desktop";
+
+export function loadViewPreference(): ViewPreference | null {
+  try {
+    const value = localStorage.getItem(VIEW_PREFERENCE_KEY);
+    return value === "phone" || value === "desktop" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveViewPreference(preference: ViewPreference) {
+  try {
+    localStorage.setItem(VIEW_PREFERENCE_KEY, preference);
+  } catch {
+    /* private mode */
+  }
+}
+
+export type AppLanguage = "en" | "ta" | "hi";
+
+export function loadLanguage(): AppLanguage {
+  try {
+    const value = localStorage.getItem(LANGUAGE_KEY);
+    return value === "ta" || value === "hi" || value === "en" ? value : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function saveLanguage(language: AppLanguage) {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    /* private mode */
+  }
+}
 
 export const emptyDraft = (): Draft => ({
   mode: "solve",

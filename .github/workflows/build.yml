@@ -2,6 +2,8 @@ name: Solver build check
 
 on:
   push:
+    branches: [restore-project-layout, feature/solver-expansion-2027]
+  pull_request:
     branches: [restore-project-layout]
   workflow_dispatch:
 

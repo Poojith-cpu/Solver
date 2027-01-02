@@ -112,12 +112,25 @@ check("work mixed people", () => {
   assert.equal(r.resultText, "180 men");
 });
 
-check("train is not work", () => {
-  const r = solveProblem({
-    mode: "solve",
-    input: "What is the speed of a train that travels 120 km in 2 hours?",
-  });
-  assert.equal(r.ok, false);
+check("train speed is not a time-and-work problem", () => {
+  const r = run("What is the speed of a train that travels 120 km in 2 hours?", "solve");
+  assert.equal(r.resultText, "60 km/h");
+  assert.ok(r.steps.some((step) => step.title === "Speed"));
+});
+
+check("speed word problem keeps metres and seconds consistent", () => {
+  const r = run("How far does a runner travel at 2 m/s for 5 seconds?", "solve");
+  assert.equal(r.resultText, "10 m");
+});
+
+check("speed word problem reports seconds for m/s", () => {
+  const r = run("How long does it take to travel 10 m at 2 m/s?", "solve");
+  assert.equal(r.resultText, "5 seconds");
+});
+
+check("speed word problem keeps miles and mph consistent", () => {
+  const r = run("How far does a car travel at 60 mph for 2 hours?", "solve");
+  assert.equal(r.resultText, "120 miles");
 });
 
 check("linear", () => {
@@ -190,7 +203,7 @@ check("difference of squares", () => {
 
 check("derivative poly", () => {
   const r = run("x^3+2x", "derivative");
-  assert.match(r.resultText.replace(/\s/g, ""), /3\*?\(?x\)?\^2\+2|3x\^2\+2/);
+  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2\+2/);
 });
 
 check("derivative chain", () => {
@@ -219,14 +232,58 @@ check("integral 1/x", () => {
   assert.match(r.resultLatex, /ln/);
 });
 
+
+check("integration by parts cubic times sine", () => {
+  const r = run("x^3*sin(x)", "integral");
+  assert.ok(r.resultText.includes("sin(") && r.resultText.includes("cos("));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
+check("integration by parts quartic times cosine", () => {
+  const r = run("x^4*cos(2x)", "integral");
+  assert.ok(r.resultText.includes("sin(") && r.resultText.includes("cos("));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
+check("integration by parts quintic times exponential", () => {
+  const r = run("x^5*exp(2x)", "integral");
+  assert.ok(r.resultText.includes("exp("));
+  assert.ok(r.steps.some((step) => step.title === "Repeated integration by parts"));
+});
+
 check("integral exp", () => {
   const r = run("exp(x)", "integral");
   assert.match(r.resultLatex, /e/);
 });
 
+check("partial fractions with mixed repeated linear factors", () => {
+  const r = run("1/((x-1)^2*(x+1))", "integral");
+  assert.match(r.resultText, /ln\|x - 1\|/);
+  assert.match(r.resultText, /ln\|x \+ 1\|/);
+  assert.match(r.resultText, /\(x - 1\)\^-1/);
+  assert.ok(r.steps.some((step) => step.title === "Partial fractions with repeated factors"));
+});
+
+check("partial fractions repeated factors with polynomial numerator", () => {
+  const r = run("x/((x-1)^2*(x+1))", "integral");
+  assert.match(r.resultText, /ln\|x - 1\|/);
+  assert.match(r.resultText, /ln\|x \+ 1\|/);
+  assert.ok(r.steps.some((step) => step.title === "Partial fractions with repeated factors"));
+});
+
 check("definite", () => {
   const r = run("x^2", "integral", { lower: "0", upper: "2" });
   assert.equal(r.resultText, "8/3");
+});
+
+check("limit at infinity uses denominator leading sign", () => {
+  const r = run("lim(x^2/(-x),x,inf)", "calculate");
+  assert.equal(r.resultText, "-infinity");
+});
+
+check("limit at infinity compares both leading signs", () => {
+  const r = run("lim(-x^3/(-x),x,inf)", "calculate");
+  assert.equal(r.resultText, "infinity");
 });
 
 check("det", () => {
@@ -237,6 +294,56 @@ check("det", () => {
 check("trig solve", () => {
   const r = run("sin(x)=1/2", "solve");
   assert.match(r.resultLatex, /pi/);
+});
+
+
+// Curriculum-style regression samples: these validate the shared maths engine,
+// not official board-specific syllabus coverage or exam-paper equivalence.
+check("Tamil Nadu State Board sample: linear equation", () => {
+  const r = run("2x+5=17", "solve");
+  assert.match(r.resultText.replace(/\s/g, ""), /x=6/);
+});
+
+check("Tamil Nadu State Board sample: fractions", () => {
+  const r = run("3/4+1/8", "calculate");
+  assert.equal(r.resultText, "7/8");
+});
+
+check("Tamil Nadu State Board sample: trigonometry in degrees", () => {
+  const r = run("sin(30)", "calculate", { angle: "deg" });
+  assert.equal(r.resultText, "1/2");
+});
+
+check("CBSE sample: quadratic equation", () => {
+  const r = run("x^2-7x+12=0", "solve");
+  assert.match(r.resultText, /3/);
+  assert.match(r.resultText, /4/);
+});
+
+check("CBSE sample: polynomial differentiation", () => {
+  const r = run("x^3-4x", "derivative");
+  assert.match(r.resultText.replace(/\s/g, ""), /3\*x\^2-4/);
+});
+
+check("CBSE sample: factorisation", () => {
+  const r = run("x^2-9", "factor");
+  assert.match(r.resultText, /x/);
+  assert.match(r.resultText, /3/);
+});
+
+check("Cambridge IGCSE-style sample: surd quadratic", () => {
+  const r = run("x^2-2=0", "solve");
+  assert.match(r.resultText, /sqrt\(2\)/);
+});
+
+check("Cambridge IGCSE-style sample: exact trigonometric value", () => {
+  const r = run("sin(pi/6)", "calculate");
+  assert.equal(r.resultText, "1/2");
+});
+
+check("Cambridge IGCSE-style sample: differentiation", () => {
+  const r = run("2x^2+3x", "derivative");
+  assert.match(r.resultText.replace(/\s/g, ""), /4\*x\+3/);
 });
 
 let failed = 0;

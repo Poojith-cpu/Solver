@@ -88,12 +88,11 @@ const KEYS: Key[] = [
 ];
 
 export function SolvePanel() {
-  const { draft, patchDraft, result, error, solve, explanation, explainError, explaining, explain, online } =
+  const { draft, patchDraft, result, error, solve, explanation, explainError, explaining, explain, online, t } =
     useSolver();
   const field = useRef<HTMLTextAreaElement>(null);
   const [keypad, setKeypad] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const mode = MODES.find((item) => item.id === draft.mode) ?? MODES[0];
   const showEquationHint = draft.mode === "calculate" && draft.input.includes("=");
 
   function insert(snippet: string, cursor?: number) {
@@ -142,7 +141,7 @@ export function SolvePanel() {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="solver-workspace grid items-start gap-4 lg:grid-cols-2">
       <div className="grid gap-4">
       <section className="rise glass p-3">
         <div className="scroll-x px-1 pb-1" role="tablist" aria-label="Operation">
@@ -157,19 +156,19 @@ export function SolvePanel() {
                 className={`press min-h-11 shrink-0 rounded-full px-4 text-sm font-medium ${on ? "bg-fg text-bg" : "text-fg"}`}
                 onClick={() => patchDraft({ mode: item.id })}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             );
           })}
         </div>
-        <p className="px-2 pt-2 text-sm text-muted">{mode.hint}</p>
+        <p className="px-2 pt-2 text-sm text-muted">{t(`hint_${draft.mode}`)}</p>
       </section>
 
       <section className="rise d1 glass grid gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           {draft.mode !== "matrix" && draft.mode !== "calculate" ? (
             <label className="grid gap-1 text-sm text-muted">
-              Variable
+              {t("variable")}
               <input
                 className="field compact"
                 value={draft.variable}
@@ -188,7 +187,7 @@ export function SolvePanel() {
                   className={`press min-h-11 rounded-full px-4 text-sm font-medium ${draft.angle === unit ? "bg-fg text-bg" : ""}`}
                   onClick={() => patchDraft({ angle: unit })}
                 >
-                  {unit === "rad" ? "Radians" : "Degrees"}
+                  {unit === "rad" ? t("radians") : t("degrees")}
                 </button>
               ))}
             </div>
@@ -196,7 +195,7 @@ export function SolvePanel() {
           {draft.mode === "integral" ? (
             <div className="flex flex-1 gap-2">
               <label className="grid flex-1 gap-1 text-sm text-muted">
-                Lower
+                {t("lower")}
                 <input
                   className="field"
                   value={draft.lower}
@@ -205,7 +204,7 @@ export function SolvePanel() {
                 />
               </label>
               <label className="grid flex-1 gap-1 text-sm text-muted">
-                Upper
+                {t("upper")}
                 <input
                   className="field"
                   value={draft.upper}
@@ -233,7 +232,7 @@ export function SolvePanel() {
         ) : null}
 
         <label className="grid gap-2 text-sm font-medium">
-          {draft.mode === "matrix" ? "Matrix" : draft.mode === "word" ? "Describe the word problem" : "Problem"}
+          {draft.mode === "matrix" ? t("matrix") : draft.mode === "word" ? t("describeProblem") : t("problem")}
           <textarea
             ref={field}
             className="field tall resize-none font-medium"
@@ -266,7 +265,7 @@ export function SolvePanel() {
 
         {draft.mode === "matrix" && (draft.matrixOp === "add" || draft.matrixOp === "multiply") ? (
           <label className="grid gap-2 text-sm font-medium">
-            Second matrix
+            {t("secondMatrix")}
             <textarea
               className="field tall resize-none"
               value={draft.input2}
@@ -321,7 +320,7 @@ export function SolvePanel() {
             aria-expanded={keypad}
             onClick={() => setKeypad((open) => !open)}
           >
-            {keypad ? "Hide keys" : "Keypad"}
+            {keypad ? t("hideKeys") : t("keypad")}
           </button>
         </div>
 
@@ -364,7 +363,7 @@ export function SolvePanel() {
             {result.inputLatex ? <Tex tex={result.inputLatex} display /> : <p className="text-sm">{draft.input}</p>}
           </div>
           <div>
-            <p className="text-sm font-medium text-accent">Answer</p>
+            <p className="text-sm font-medium text-accent">{t("answer")}</p>
             <div className="font-display text-2xl">
               {result.resultLatex ? <Tex tex={result.resultLatex} display /> : <p>{result.resultText}</p>}
             </div>
@@ -374,7 +373,7 @@ export function SolvePanel() {
           <div className="grid gap-3 border-t border-line pt-3">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Step-by-step explanation</h2>
+                <h2 className="text-base font-semibold">{t("explanation")}</h2>
                 <p className="text-sm text-muted">
                   {result.steps.length === 0
                     ? "Prepared online, because this wording could not be read on this device."
@@ -386,23 +385,18 @@ export function SolvePanel() {
 
             {explanation ? <ExplanationView /> : null}
 
-            {online === true ? (
-              <button
-                type="button"
-                className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold"
-                onClick={() => void explain()}
-                disabled={explaining}
-              >
-                <ListOrdered className="size-4" aria-hidden="true" />
-                {explaining ? "Writing the explanation…" : explanation ? "Refresh explanation" : "Explain these steps"}
-              </button>
-            ) : (
-              <p className="rounded-2xl bg-fg/5 px-3 py-3 text-sm text-muted">
-                {online === false
-                  ? "You're offline. Solving, formulas, and history still work. A written explanation waits until you're back online."
-                  : "Checking your connection…"}
-              </p>
-            )}
+            <button
+              type="button"
+              className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold"
+              onClick={() => void explain()}
+              disabled={explaining}
+            >
+              <ListOrdered className="size-4" aria-hidden="true" />
+              {explaining ? "Writing the explanation…" : explanation ? t("refreshExplanation") : t("explainSteps")}
+            </button>
+            {online === false ? (
+              <p className="text-sm text-muted">Offline mode: the solver will show its on-device derivation when available.</p>
+            ) : null}
             {explainError ? (
               <p className="text-sm text-muted" role="alert">
                 {explainError}
@@ -436,7 +430,7 @@ export function SolvePanel() {
         </section>
       ) : (
         <section className="rise d2 glass p-4">
-          <h2 className="font-display text-2xl italic">Ready when you are</h2>
+          <h2 className="font-display text-2xl italic">{t("ready")}</h2>
           <p className="mt-1 text-sm text-muted">
             Tap an example or type a problem. Arithmetic, equations, expansion, factoring, derivatives, integrals, and small matrices
             all run on this phone.
@@ -449,24 +443,24 @@ export function SolvePanel() {
 }
 
 function ExplanationView() {
-  const { explanation } = useSolver();
+  const { explanation, t } = useSolver();
   if (!explanation) return null;
   return (
     <div className="grid gap-4">
       <section>
-        <h3 className="text-sm font-semibold text-accent">Given & Goal</h3>
+        <h3 className="text-sm font-semibold text-accent">{t("givenGoal")}</h3>
         <p className="mt-1 text-sm">
-          <span className="font-semibold">Given. </span>
+          <span className="font-semibold">{t("given")} </span>
           {explanation.given}
         </p>
         <p className="mt-1 text-sm">
-          <span className="font-semibold">Goal. </span>
+          <span className="font-semibold">{t("goal")} </span>
           {explanation.goal}
         </p>
       </section>
       {explanation.rules.length > 0 ? (
         <section>
-          <h3 className="text-sm font-semibold text-accent">Formula / Rule Used</h3>
+          <h3 className="text-sm font-semibold text-accent">{t("formulaRule")}</h3>
           <ul className="mt-2 grid gap-2">
             {explanation.rules.map((rule) => (
               <li key={rule.name}>
@@ -480,7 +474,7 @@ function ExplanationView() {
       ) : null}
       {explanation.steps.length > 0 ? (
         <section>
-          <h3 className="text-sm font-semibold text-accent">Step-by-Step Solution</h3>
+          <h3 className="text-sm font-semibold text-accent">{t("stepSolution")}</h3>
           <ol className="mt-2 grid gap-3">
             {explanation.steps.map((step, index) => (
               <li key={`${step.why}-${index}`}>
@@ -495,10 +489,10 @@ function ExplanationView() {
         </section>
       ) : null}
       <section>
-        <h3 className="text-sm font-semibold text-accent">Final Answer</h3>
+        <h3 className="text-sm font-semibold text-accent">{t("finalAnswer")}</h3>
         {explanation.answerLatex ? <Tex tex={explanation.answerLatex} display /> : null}
         <p className="text-sm">{explanation.answer}</p>
-        <p className="mt-1 text-sm text-muted">Check: {explanation.check}</p>
+        <p className="mt-1 text-sm text-muted">{t("check")} {explanation.check}</p>
       </section>
     </div>
   );

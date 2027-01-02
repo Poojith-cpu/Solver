@@ -214,8 +214,9 @@ function solveLimit(expr: string, v: string, point: string): SolverResult {
         const value = divQ(rat.num[numDeg], rat.den[denDeg]);
         return ok("calculate", inputLatex, qLatex(value), qText(value), [{ title: "Limit at infinity", detail: "Divide the leading terms.", latex: qLatex(value) }]);
       }
-      const sign = rat.num[numDeg].n < 0n ? "-" : "";
-      return ok("calculate", inputLatex, `${sign}\\infty`, `${sign}infinity`, [{ title: "Limit at infinity", detail: "The numerator has higher degree, so the value grows without bound." }]);
+      const leadingRatio = divQ(rat.num[numDeg], rat.den[denDeg]);
+      const sign = leadingRatio.n < 0n ? "-" : "";
+      return ok("calculate", inputLatex, `${sign}\\infty`, `${sign}infinity`, [{ title: "Limit at infinity", detail: "Compare the signs of the leading terms; the numerator degree is higher, so the magnitude grows without bound." }]);
     }
   }
   const at = numberFrom(math.evaluate(point));
@@ -2966,10 +2967,14 @@ function integrateProper(num: Q[], den: Q[], v: string): Integral | null {
   const factored = factorRationalPoly(den);
   if (factored.rest.length > 1) return null;
   const seen = new Set<string>();
+  let hasRepeatedLinear = false;
   for (const factor of factored.factors) {
     const key = `${factor.q}/${factor.p}`;
-    if (seen.has(key)) return integrateRepeatedLinear(num, den, factored.factors, v);
+    if (seen.has(key)) hasRepeatedLinear = true;
     seen.add(key);
+  }
+  if (hasRepeatedLinear && factored.quadratics.length === 0) {
+    return integrateRepeatedLinear(num, den, factored.factors, v);
   }
   if (!factored.factors.length && factored.quadratics.length === 1 && isZeroQ(subQ(factored.content, q(1)))) {
     return integrateOverQuadratic(num, factored.quadratics[0].coeffs.map((c) => q(c)), v);
@@ -3028,22 +3033,74 @@ function integrateProper(num: Q[], den: Q[], v: string): Integral | null {
 }
 
 function integrateRepeatedLinear(num: Q[], den: Q[], factors: { q: bigint; p: bigint }[], v: string): Integral | null {
-  if (degree(num) > 0) return null;
-  const first = factors[0];
-  if (!first || factors.some((factor) => factor.q !== first.q || factor.p !== first.p)) return null;
-  const n = factors.length;
-  const linear = [q(-first.p), q(first.q)];
-  const scale = divQ(num[0] ?? q(0), q(first.q ** BigInt(n)));
-  if (n === 1) return null;
-  const power = 1 - n;
-  const coef = divQ(scale, q(power));
-  const inside = polyLatex(linear, v);
-  return {
-    expr: `(${qText(coef)}) * (${polyMath(linear, v)}) ^ ${power}`,
-    latex: `${qLatex(coef)}\\left(${inside}\\right)^{${power}}`,
-    text: `${qText(coef)} (${polyText(linear, v)})^${power}`,
-    steps: [{ title: "Repeated factor", detail: "A power in the denominator integrates to a lower power.", latex: `${qLatex(coef)}\\left(${inside}\\right)^{${power}}` }],
-  };
+  const groups = new Map<string, { linear: Q[]; count: number }>();
+  for (const factor of factors) {
+    const key = `${factor.q}/${factor.p}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { linear: [q(-factor.p), q(factor.q)], count: 1 });
+  }
+
+  // For each distinct linear factor, include A1/L + A2/L^2 + ... .
+  // Clearing denominators turns the decomposition into an exact linear system.
+  const columns: Q[][] = [];
+  const terms: { linear: Q[]; power: number }[] = [];
+  for (const group of groups.values()) {
+    let divisor: Q[] = [q(1)];
+    for (let power = 1; power <= group.count; power++) {
+      divisor = mulPoly(divisor, group.linear);
+      const quotient = exactQuotient(den, divisor);
+      if (!quotient) return null;
+      columns.push(pad(quotient, degree(den)));
+      terms.push({ linear: group.linear, power });
+    }
+  }
+
+  const unknowns = degree(den);
+  if (!unknowns || columns.length !== unknowns) return null;
+  const target = pad(num, unknowns);
+  const rows = Array.from({ length: unknowns }, (_, power) =>
+    columns.map((column) => column[power] ?? q(0)).concat([target[power] ?? q(0)]),
+  );
+  const solved = solveSystem(rows);
+  if (!solved) return null;
+
+  const pieces: Integral[] = [];
+  terms.forEach(({ linear, power }, index) => {
+    const numerator = solved[index];
+    if (isZeroQ(numerator)) return;
+    const slope = linear[1] ?? q(0);
+    if (isZeroQ(slope)) return;
+    const inside = polyMath(linear, v);
+    const insideLatex = polyLatex(linear, v);
+    if (power === 1) {
+      const coefficient = divQ(numerator, slope);
+      pieces.push({
+        expr: `(${qText(coefficient)}) * log(abs(${inside}))`,
+        latex: `${qLatex(coefficient)}\\\\ln\\\\left|${insideLatex}\\\\right|`,
+        text: `${qText(coefficient)} ln|${polyText(linear, v)}|`,
+        steps: [],
+      });
+    } else {
+      const exponent = 1 - power;
+      const coefficient = divQ(numerator, mulQ(slope, q(exponent)));
+      pieces.push({
+        expr: `(${qText(coefficient)}) * (${inside}) ^ ${exponent}`,
+        latex: `${qLatex(coefficient)}\\\\left(${insideLatex}\\\\right)^{${exponent}}`,
+        text: `${qText(coefficient)} (${polyText(linear, v)})^${exponent}`,
+        steps: [],
+      });
+    }
+  });
+
+  if (!pieces.length) return null;
+  const joined = joinIntegrals(pieces);
+  joined.steps.unshift({
+    title: "Partial fractions with repeated factors",
+    detail: "Resolve each repeated linear factor into separate reciprocal powers, solve for the exact coefficients, then integrate each term.",
+    latex: joined.latex,
+  });
+  return joined;
 }
 
 function integrateOverQuadratic(num: Q[], coeffs: Q[], v: string): Integral | null {
@@ -3145,7 +3202,7 @@ function integrateByParts(node: MN, v: string): Integral | null {
   if (!rat || degree(rat.den) > 0) return null;
   const coeffs = scalePoly(rat.num, divQ(q(1), rat.den[0] ?? q(1)));
   const power = degree(coeffs);
-  if (power < 1 || power > 2) return null;
+  if (power < 1) return null;
   const name = fnName(fn);
   const arg = fn?.type === "FunctionNode" ? fn.args?.[0] : null;
   if (!name || !arg) return null;
@@ -3156,60 +3213,52 @@ function integrateByParts(node: MN, v: string): Integral | null {
 }
 
 function partsTrigExp(name: "sin" | "cos" | "exp", power: number, coeffs: Q[], a: Q, b: Q, v: string): Integral | null {
-  if (power === 1 && !(coeffs[1].n === 1n && coeffs[1].d === 1n) || (power === 2 && (degree(coeffs) !== 2 || !(coeffs[2].n === 1n && coeffs[2].d === 1n)))) {
-    const leading = coeffs[power];
-    const unit = partsTrigExp(name, power, Array.from({ length: power + 1 }, (_, i) => (i === power ? q(1) : q(0))), a, b, v);
-    if (!unit || degree(coeffs) !== power) return null;
-    const lower = coeffs.slice(0, power);
-    const rest = isZeroPoly(lower) ? null : integrateNode(parse(polyMath(lower, v) + "*" + (name === "exp" ? `exp(${polyMath([b, a], v)})` : `${name}(${polyMath([b, a], v)})`)), v);
-    const expr = rest ? `(${qText(leading)}) * (${unit.expr}) + (${rest.expr})` : `(${qText(leading)}) * (${unit.expr})`;
-    return {
-      expr,
-      latex: rest ? `${qLatex(leading)}\\left(${unit.latex}\\right) + ${rest.latex}` : `${qLatex(leading)}\\left(${unit.latex}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Differentiate the polynomial and integrate the trig or exponential factor, then repeat until the polynomial is gone." }, ...unit.steps, ...(rest?.steps ?? [])],
-    };
-  }
+  if (power < 1 || degree(coeffs) !== power || isZeroQ(a)) return null;
   const inside = polyMath([b, a], v);
   const insideLatex = polyLatex([b, a], v);
-  if (name === "exp" && power === 1) {
-    const coef = divQ(q(1), a);
-    const expr = `(${qText(coef)}) * exp(${inside}) * (${v} - (${qText(coef)}))`;
-    return {
-      expr,
-      latex: `${qLatex(coef)} e^{${insideLatex}}\\left(${texVar(v)} - ${qLatex(coef)}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Let u = x and dv = e^(ax+b) dx. Then du = dx and v = e^(ax+b)/a.", latex: `${qLatex(coef)} e^{${insideLatex}}\\left(${texVar(v)} - ${qLatex(coef)}\\right)` }],
-    };
+  const terms: string[] = [];
+  const latexTerms: string[] = [];
+  let derivative = coeffs;
+  let denominatorPower = q(1);
+
+  // Repeated integration by parts: ∫P f = P F - P' F' + P'' F'' - ... .
+  for (let order = 0; order <= power; order++) {
+    denominatorPower = mulQ(denominatorPower, a);
+    let sign = order % 2 === 0 ? 1 : -1;
+    let functionName: "sin" | "cos" | "exp" = name;
+    if (name === "sin") {
+      const cycle = order % 4;
+      functionName = cycle === 0 || cycle === 2 ? "cos" : "sin";
+      sign = cycle === 0 || cycle === 1 ? -1 : 1;
+      if (order % 2 === 1) sign *= -1;
+    } else if (name === "cos") {
+      const cycle = order % 4;
+      functionName = cycle === 0 || cycle === 2 ? "sin" : "cos";
+      sign = cycle === 0 || cycle === 3 ? 1 : -1;
+      if (order % 2 === 1) sign *= -1;
+    }
+    const scalar = divQ(sign < 0 ? q(-1) : q(1), denominatorPower);
+    const polyTextValue = polyMath(derivative, v);
+    const polyLatexValue = polyLatex(derivative, v);
+    const fnText = functionName === "exp" ? "exp(" + inside + ")" : functionName + "(" + inside + ")";
+    const fnLatex = functionName === "exp" ? "e^{" + insideLatex + "}" : "\\" + functionName + "\\left(" + insideLatex + "\\right)";
+    terms.push(qText(scalar) + " * (" + polyTextValue + ") * (" + fnText + ")");
+    latexTerms.push(qLatex(scalar) + "\\left(" + polyLatexValue + "\\right)" + fnLatex);
+    if (order < power) {
+      derivative = derivative.slice(1).map((coefficient, index) => mulQ(coefficient, q(index + 1)));
+    }
   }
-  if (name === "exp" && power === 2) {
-    const a1 = divQ(q(1), a);
-    const a2 = divQ(q(1), mulQ(a, a));
-    const a3 = divQ(q(2), mulQ(a, mulQ(a, a)));
-    const expr = `exp(${inside}) * ((${qText(a1)}) * ${v} ^ 2 - (${qText(a2)}) * ${v} + (${qText(a3)}))`;
-    return {
-      expr,
-      latex: `e^{${insideLatex}}\\left(${qLatex(a1)}${texVar(v)}^{2} - ${qLatex(a2)}${texVar(v)} + ${qLatex(a3)}\\right)`,
-      text: expr,
-      steps: [{ title: "Integration by parts twice", detail: "Differentiate x² twice and integrate the exponential each time.", latex: `e^{${insideLatex}}\\left(${qLatex(a1)}${texVar(v)}^{2} - ${qLatex(a2)}${texVar(v)} + ${qLatex(a3)}\\right)` }],
-    };
-  }
-  if (power !== 1) return null;
-  if (name === "sin") {
-    const expr = `-(${v}) * cos(${inside}) / (${qText(a)}) + sin(${inside}) / (${qText(mulQ(a, a))})`;
-    return {
-      expr,
-      latex: `-\\frac{${texVar(v)}\\cos\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\sin\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}`,
-      text: expr,
-      steps: [{ title: "Integration by parts", detail: "Let u = x and dv = sin(ax+b) dx. The boundary term is −x cos(ax+b)/a, and the new integral is a cosine.", latex: `-\\frac{${texVar(v)}\\cos\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\sin\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}` }],
-    };
-  }
-  const expr = `(${v}) * sin(${inside}) / (${qText(a)}) + cos(${inside}) / (${qText(mulQ(a, a))})`;
+  const expr = terms.join(" + ");
+  const latex = latexTerms.join(" + ");
   return {
     expr,
-    latex: `\\frac{${texVar(v)}\\sin\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\cos\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}`,
+    latex,
     text: expr,
-    steps: [{ title: "Integration by parts", detail: "Let u = x and dv = cos(ax+b) dx.", latex: `\\frac{${texVar(v)}\\sin\\left(${insideLatex}\\right)}{${qLatex(a)}} + \\frac{\\cos\\left(${insideLatex}\\right)}{${qLatex(mulQ(a, a))}}` }],
+    steps: [{
+      title: "Repeated integration by parts",
+      detail: "Differentiate the polynomial and integrate the trigonometric or exponential factor repeatedly until the polynomial derivative becomes zero.",
+      latex,
+    }],
   };
 }
 

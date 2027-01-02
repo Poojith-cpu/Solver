@@ -8,10 +8,17 @@ import {
   type ReactNode,
 } from "react";
 import { solveProblem, looksLikeProse, type SolverSuccess } from "@/lib/solver/engine";
+import { translate } from "@/lib/solver/i18n";
 import { explainSolution, type Explanation } from "@/lib/solver/explain";
 import { translateWordProblem } from "@/lib/solver/translate";
 import {
   emptyDraft,
+  loadLanguage,
+  saveLanguage,
+  loadViewPreference,
+  saveViewPreference,
+  type ViewPreference,
+  type AppLanguage,
   loadBookmarks,
   loadHistory,
   saveBookmarks,
@@ -21,9 +28,14 @@ import {
   type HistoryEntry,
 } from "@/lib/solver/storage";
 
-export type TabId = "solve" | "formulas" | "history" | "help";
+export type TabId = "solve" | "formulas" | "history" | "help" | "settings";
 
 type SolverContextValue = {
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
+  viewPreference: ViewPreference | null;
+  setViewPreference: (preference: ViewPreference) => void;
+  t: (key: string) => string;
   tab: TabId;
   setTab: (tab: TabId) => void;
   draft: Draft;
@@ -49,6 +61,8 @@ const SolverContext = createContext<SolverContextValue | null>(null);
 
 export function SolverProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<TabId>("solve");
+  const [language, setLanguageState] = useState<AppLanguage>("en");
+  const [viewPreference, setViewPreferenceState] = useState<ViewPreference | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [result, setResult] = useState<SolverSuccess | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,10 +75,22 @@ export function SolverProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    setLanguageState(loadLanguage());
+    setViewPreferenceState(loadViewPreference());
     setHistory(loadHistory());
     setBookmarks(loadBookmarks());
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    saveLanguage(language);
+  }, [language, ready]);
+
+  useEffect(() => {
+    if (!ready || !viewPreference) return;
+    saveViewPreference(viewPreference);
+  }, [viewPreference, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -86,6 +112,10 @@ export function SolverProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("offline", sync);
     };
   }, []);
+
+  const setLanguage = useCallback((next: AppLanguage) => setLanguageState(next), []);
+  const setViewPreference = useCallback((next: ViewPreference) => setViewPreferenceState(next), []);
+  const t = useCallback((key: string) => translate(language, key), [language]);
 
   const patchDraft = useCallback((patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -233,42 +263,77 @@ export function SolverProvider({ children }: { children: ReactNode }) {
   }, [draft, explainProse, history]);
 
   const explain = useCallback(async () => {
-    if (!result || online !== true || explaining) return;
+    if (!result || explaining) return;
     setExplaining(true);
     setExplainError(null);
-    try {
-      const response = await explainSolution({
-        data: {
-          mode: draft.mode,
-          input: draft.input,
-          input2: draft.input2,
-          variable: draft.variable,
-          angle: draft.angle,
-          lower: draft.lower,
-          upper: draft.upper,
-          matrixOp: draft.matrixOp,
-          resultText: result.resultText,
-          resultLatex: result.resultLatex,
-          steps: result.steps.map((step) => ({
-            title: step.title,
-            detail: step.detail,
-            latex: step.latex,
-          })),
-        },
-      });
-      if (!response.ok) {
-        setExplainError(response.error);
-        return;
-      }
-      setExplanation(response.explanation);
+
+    const saveExplanation = (written: Explanation) => {
+      setExplanation(written);
       const sig = signature(draft);
       setHistory((current) =>
         current.map((entry) =>
-          signature(entry.draft) === sig ? { ...entry, explanation: response.explanation } : entry,
+          signature(entry.draft) === sig ? { ...entry, explanation: written } : entry,
         ),
       );
+    };
+
+    const localExplanation = (): Explanation => ({
+      given: draft.input,
+      goal: "Understand how the verified answer is obtained.",
+      rules: [],
+      steps: result.steps.map((step) => ({
+        why: step.title,
+        work: step.detail,
+        ...(step.latex ? { latex: step.latex } : {}),
+      })),
+      answer: result.resultText,
+      answerLatex: result.resultLatex || undefined,
+      check: "The answer shown above is the solver's result. Substitute it into the original problem when possible.",
+    });
+
+    try {
+      if (online === true) {
+        const response = await explainSolution({
+          data: {
+            mode: draft.mode,
+            input: draft.input,
+            input2: draft.input2,
+            variable: draft.variable,
+            angle: draft.angle,
+            lower: draft.lower,
+            upper: draft.upper,
+            matrixOp: draft.matrixOp,
+            resultText: result.resultText,
+            resultLatex: result.resultLatex,
+            steps: result.steps.map((step) => ({
+              title: step.title,
+              detail: step.detail,
+              latex: step.latex,
+            })),
+          },
+        });
+        if (response.ok) {
+          saveExplanation(response.explanation);
+          return;
+        }
+        if (result.steps.length === 0) {
+          setExplainError(response.error);
+          return;
+        }
+      }
+      if (result.steps.length > 0) {
+        saveExplanation(localExplanation());
+        setExplainError(online === false ? "Showing the on-device derivation because the written explanation service is offline." : null);
+      } else {
+        setExplainError("A written explanation needs the online service. Please check the connection and try again.");
+      }
     } catch {
-      setExplainError("You're offline or the explanation service could not be reached.");
+      if (result.steps.length > 0) {
+        saveExplanation(localExplanation());
+        setExplainError("Showing the on-device derivation because the written explanation service could not be reached.");
+      } else {
+        setExplainError("The explanation service could not be reached. Please try again.");
+      }
     } finally {
       setExplaining(false);
     }
@@ -304,6 +369,11 @@ export function SolverProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
+      language,
+      setLanguage,
+      viewPreference,
+      setViewPreference,
+      t,
       tab,
       setTab,
       draft,
@@ -325,6 +395,11 @@ export function SolverProvider({ children }: { children: ReactNode }) {
       openHistory,
     }),
     [
+      language,
+      setLanguage,
+      viewPreference,
+      setViewPreference,
+      t,
       tab,
       draft,
       patchDraft,

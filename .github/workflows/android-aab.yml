@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - restore-project-layout
+      - feature/solver-expansion-2027
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: restore-project-layout
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:
