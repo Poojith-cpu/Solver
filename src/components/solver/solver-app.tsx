@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BookOpen, CircleHelp, History, Moon, Sigma, Sun, Languages, Settings as SettingsIcon, Smartphone, Monitor } from "lucide-react";
 import { saveTheme } from "@/lib/solver/storage";
 import { FormulaPanel } from "./formula-panel";
@@ -12,7 +13,6 @@ const TABS: { id: TabId; label: string; icon: typeof Sigma }[] = [
   { id: "formulas", label: "formulas", icon: BookOpen },
   { id: "history", label: "history", icon: History },
   { id: "help", label: "helpTab", icon: CircleHelp },
-  { id: "settings", label: "settings", icon: SettingsIcon },
 ];
 
 export function SolverApp() {
@@ -25,6 +25,7 @@ export function SolverApp() {
 
 function Shell() {
   const { tab, setTab, online, language, setLanguage, viewPreference, setViewPreference, ready, t } = useSolver();
+  const [settingsSpinning, setSettingsSpinning] = useState(false);
 
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -69,6 +70,16 @@ function Shell() {
                 <option value="hi">हिन्दी</option>
               </select>
             </label>
+            <button
+              type="button"
+              className="settings-launch press glass grid size-11 place-items-center rounded-full"
+              aria-label={t("settings")}
+              title={t("settings")}
+              disabled={settingsSpinning}
+              onClick={() => setSettingsSpinning(true)}
+            >
+              <SettingsIcon className={`settings-mark size-5 ${settingsSpinning ? "is-spinning" : ""}`} aria-hidden="true" onAnimationEnd={() => { setSettingsSpinning(false); setTab("settings"); }} />
+            </button>
             <button
               type="button"
               className="press glass grid size-11 place-items-center rounded-full"
