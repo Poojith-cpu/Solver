@@ -227,6 +227,16 @@ check("definite", () => {
   assert.equal(r.resultText, "8/3");
 });
 
+check("limit at infinity uses denominator leading sign", () => {
+  const r = run("lim(x^2/(-x),x,inf)", "calculate");
+  assert.equal(r.resultText, "-infinity");
+});
+
+check("limit at infinity compares both leading signs", () => {
+  const r = run("lim(-x^3/(-x),x,inf)", "calculate");
+  assert.equal(r.resultText, "infinity");
+});
+
 check("det", () => {
   const r = run("[[1,2],[3,4]]", "matrix", { matrixOp: "det" });
   assert.equal(r.resultText, "-2");
