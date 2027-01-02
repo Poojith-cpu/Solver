@@ -75,7 +75,12 @@ function Shell() {
         </div>
       </header>
 
-      <section className="glass mt-3 px-4 py-4 sm:mt-4 sm:px-6 sm:py-5" aria-label="Solver introduction">\n        <p className="font-display text-xl font-semibold italic leading-tight sm:text-2xl">Not a simple calculator.</p>\n        <p className="mt-1 text-sm text-muted sm:text-base">Solve problems. Understand every step. Learn with confidence.</p>\n      </section>\n\n      <main className="page-pad pt-3 sm:pt-5">
+      <section className="glass mt-3 px-4 py-4 sm:mt-4 sm:px-6 sm:py-5" aria-label="Solver introduction">
+        <p className="font-display text-xl font-semibold italic leading-tight sm:text-2xl">Not a simple calculator.</p>
+        <p className="mt-1 text-sm text-muted sm:text-base">Solve problems. Understand every step. Learn with confidence.</p>
+      </section>
+
+      <main className="page-pad pt-3 sm:pt-5">
         {tab === "solve" ? <SolvePanel /> : null}
         {tab === "formulas" ? <FormulaPanel /> : null}
         {tab === "history" ? <HistoryPanel /> : null}
